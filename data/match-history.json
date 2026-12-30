@@ -1,0 +1,193 @@
+[
+  {
+    "id": "match_1798630957398_52_xu3a",
+    "roomCode": "MAHJHA",
+    "roomName": "Ngôi làng Sương Mù",
+    "endedAt": 1798630957398,
+    "daysPlayed": 3,
+    "winnerFaction": "WOLF",
+    "winnerTitle": "Phe Ma sói chiến thắng",
+    "winnerReason": "Số lượng Ma sói đã áp đảo ngôi làng. Bóng đêm vĩnh viễn nuốt chửng mọi tia hy vọng.",
+    "players": [
+      {
+        "accountUserId": null,
+        "name": "Bún Real",
+        "avatarId": "data:image/webp;base64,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",
+        "role": "witch",
+        "faction": "VILLAGE",
+        "alive": false,
+        "won": false,
+        "deathCause": "WEREWOLF_ATTACK"
+      },
+      {
+        "accountUserId": null,
+        "name": "Bot Lâm",
+        "avatarId": "crow",
+        "role": "guard",
+        "faction": "VILLAGE",
+        "alive": false,
+        "won": false,
+        "deathCause": "VILLAGE_LYNCH"
+      },
+      {
+        "accountUserId": null,
+        "name": "Bot Thảo",
+        "avatarId": "lantern",
+        "role": "werewolf",
+        "faction": "WOLF",
+        "alive": true,
+        "won": true,
+        "deathCause": null
+      },
+      {
+        "accountUserId": null,
+        "name": "Bot Khang",
+        "avatarId": "moon",
+        "role": "villager",
+        "faction": "VILLAGE",
+        "alive": false,
+        "won": false,
+        "deathCause": "WEREWOLF_ATTACK"
+      },
+      {
+        "accountUserId": null,
+        "name": "Bot Vy",
+        "avatarId": "rose",
+        "role": "villager",
+        "faction": "VILLAGE",
+        "alive": false,
+        "won": false,
+        "deathCause": "WEREWOLF_ATTACK"
+      },
+      {
+        "accountUserId": null,
+        "name": "Bot Hải",
+        "avatarId": "stag",
+        "role": "seer",
+        "faction": "VILLAGE",
+        "alive": true,
+        "won": false,
+        "deathCause": null
+      }
+    ],
+    "stats": {
+      "bittenIds": [
+        "p_1798630710473_1_rosv",
+        "bot_1798630720793_5_3spc",
+        "bot_1798630720793_6_kmv3"
+      ],
+      "lynchedIds": [
+        "bot_1798630720793_3_vzrg"
+      ],
+      "savedIds": [],
+      "poisonedIds": [],
+      "hunterShotIds": [],
+      "heartbreakIds": [],
+      "infectedIds": [],
+      "serialKilledIds": [],
+      "abilitiesUsed": 7
+    },
+    "nightHistory": [
+      {
+        "night": 1,
+        "stepsOrder": [
+          "WEREWOLF",
+          "GUARD",
+          "SEER",
+          "WITCH"
+        ],
+        "deaths": [
+          {
+            "name": "Bún Real",
+            "cause": "WEREWOLF_ATTACK"
+          }
+        ],
+        "savedCount": 0,
+        "actionsCount": 3
+      },
+      {
+        "night": 2,
+        "stepsOrder": [
+          "WEREWOLF",
+          "SEER"
+        ],
+        "deaths": [
+          {
+            "name": "Bot Khang",
+            "cause": "WEREWOLF_ATTACK"
+          }
+        ],
+        "savedCount": 0,
+        "actionsCount": 2
+      },
+      {
+        "night": 3,
+        "stepsOrder": [
+          "WEREWOLF",
+          "SEER"
+        ],
+        "deaths": [
+          {
+            "name": "Bot Vy",
+            "cause": "WEREWOLF_ATTACK"
+          }
+        ],
+        "savedCount": 0,
+        "actionsCount": 2
+      }
+    ],
+    "voteHistory": [
+      {
+        "day": 1,
+        "isRevote": false,
+        "lynchedName": "Bot Lâm",
+        "skipCount": 1,
+        "votes": [
+          {
+            "voterName": "Bot Lâm",
+            "targetName": "Bot Hải"
+          },
+          {
+            "voterName": "Bot Thảo",
+            "targetName": "Bot Lâm"
+          },
+          {
+            "voterName": "Bot Khang",
+            "targetName": "Bot Vy"
+          },
+          {
+            "voterName": "Bot Vy",
+            "targetName": "Bot Lâm"
+          },
+          {
+            "voterName": "Bot Hải",
+            "targetName": "Phiếu trắng"
+          }
+        ]
+      },
+      {
+        "day": 2,
+        "isRevote": false,
+        "lynchedName": null,
+        "skipCount": 0,
+        "votes": [
+          {
+            "voterName": "Bot Thảo",
+            "targetName": "Bot Hải"
+          },
+          {
+            "voterName": "Bot Vy",
+            "targetName": "Bot Thảo"
+          },
+          {
+            "voterName": "Bot Hải",
+            "targetName": "Bot Thảo"
+          }
+        ]
+      }
+    ],
+    "highlights": [
+      "Ngôi làng đã treo cổ tổng cộng 1 nghi phạm."
+    ]
+  }
+]
