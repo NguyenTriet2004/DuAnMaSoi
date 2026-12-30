@@ -30,7 +30,7 @@ export function RoleCodexModal({ open, onClose }: { open: boolean; onClose: () =
             <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#D9B66F]/20 px-6 py-4">
               <div>
                 <h2 className="font-display text-2xl font-bold tracking-wider text-[#F1EBDD]">
-                  Bộ sưu tập 24 vai trò
+                  Bộ sưu tập {ROLE_IDS.length} vai trò
                 </h2>
                 <p className="text-xs text-[#F1EBDD]/68">
                   Role Registry đầy đủ với luật tương tác, điều kiện thất bại và thắng lợi
@@ -40,7 +40,7 @@ export function RoleCodexModal({ open, onClose }: { open: boolean; onClose: () =
                 <div className="flex items-center gap-1 rounded-sm bg-[#0D1018] p-1">
                   {(
                     [
-                      ['ALL', 'Tất cả (24)'],
+                      ['ALL', `Tất cả (${ROLE_IDS.length})`],
                       ['VILLAGE', 'Phe Dân'],
                       ['WOLF', 'Phe Sói'],
                       ['SOLO', 'Thứ ba'],

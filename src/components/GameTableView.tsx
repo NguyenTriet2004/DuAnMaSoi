@@ -67,6 +67,13 @@ export function GameTableView({
   view,
   micOn,
   voiceStates,
+  micTestOn,
+  micLevel,
+  peerVolumes,
+  peerMuted,
+  onToggleMicTest,
+  onPeerVolume,
+  onPeerMute,
   narratorVoiceEnabled,
   narratorSpeaking,
   onToggleMic,
@@ -94,6 +101,13 @@ export function GameTableView({
   view: PlayerView;
   micOn: boolean;
   voiceStates: Record<string, VoicePeerState>;
+  micTestOn: boolean;
+  micLevel: number;
+  peerVolumes: Record<string, number>;
+  peerMuted: Record<string, boolean>;
+  onToggleMicTest: () => void;
+  onPeerVolume: (peerId: string, level: number) => void;
+  onPeerMute: (peerId: string) => void;
   narratorVoiceEnabled: boolean;
   narratorSpeaking: boolean;
   onToggleMic: () => void;
@@ -122,6 +136,7 @@ export function GameTableView({
   const [selectedTargets, setSelectedTargets] = useState<string[]>([]);
   const [witchSaveChoice, setWitchSaveChoice] = useState(false);
   const [witchPoisonTarget, setWitchPoisonTarget] = useState<string | null>(null);
+  const [jailerShootChoice, setJailerShootChoice] = useState(false);
   const [chatChannel, setChatChannel] = useState<ChatChannel>('public');
   const [chatInput, setChatInput] = useState('');
   const [roleFlipped, setRoleFlipped] = useState(false);
@@ -132,6 +147,12 @@ export function GameTableView({
   const me = view.players.find((p) => p.id === view.myPlayerId);
   const myRoleDef = view.myRole ? ROLE_DEFINITIONS[view.myRole] : null;
   const isNight = view.phase === 'NIGHT' || view.phase === 'ROLE_REVEAL';
+  const canSpeak =
+    view.phase === 'GAME_OVER' ||
+    (Boolean(me?.alive) &&
+      (view.phase !== 'NIGHT' ||
+        view.allowedChannels.includes('wolf') ||
+        Boolean(view.myJailerTargetId)));
 
   useEffect(() => {
     soundEngine.setAmbientMode(isNight ? 'night' : 'day');
@@ -142,6 +163,7 @@ export function GameTableView({
     setSelectedTargets([]);
     setWitchSaveChoice(false);
     setWitchPoisonTarget(null);
+    setJailerShootChoice(false);
   }, [view.phase, view.nightStep, view.dayNumber]);
 
   // Flip role card automatically after brief suspense on ROLE_REVEAL
@@ -303,6 +325,14 @@ export function GameTableView({
       if (selectedTargets.length === 2) {
         onNightAction({ action: 'detective', pairIds: [selectedTargets[0], selectedTargets[1]] });
       }
+    } else if (step === 'MOON_MAIDEN') {
+      if (selectedTargets[0]) {
+        onNightAction({ action: 'moon_maiden', targetId: selectedTargets[0] });
+      }
+    } else if (step === 'JAILER') {
+      if (selectedTargets[0]) {
+        onNightAction({ action: 'jailer', targetId: selectedTargets[0], shoot: jailerShootChoice });
+      }
     } else if (step === 'WITCH') {
       onNightAction({
         action: 'witch',
@@ -442,10 +472,10 @@ export function GameTableView({
           <button
             type="button"
             onClick={onToggleMic}
-            disabled={!me?.alive && view.phase !== 'GAME_OVER'}
+            disabled={!canSpeak}
             title={
-              !me?.alive && view.phase !== 'GAME_OVER'
-                ? 'Người chơi đã chết không thể bật micro'
+              !canSpeak
+                ? 'Bạn chưa thể bật micro trong giai đoạn hiện tại'
                 : micOn
                   ? 'Tắt micro của bạn'
                   : 'Bật micro nói chuyện trong trận'
@@ -459,6 +489,25 @@ export function GameTableView({
             {micOn ? <Mic className="h-3.5 w-3.5 text-[#D9B66F]" /> : <MicOff className="h-3.5 w-3.5" />}
             <span className="hidden sm:inline">{micOn ? 'Mic Bật' : 'Mic Tắt'}</span>
           </button>
+          <button
+            type="button"
+            onClick={onToggleMicTest}
+            className="flex cursor-pointer items-center gap-1.5 rounded-sm border border-[#F1EBDD]/20 bg-[#191E2F] px-2.5 py-1 text-xs font-semibold text-[#F1EBDD]/82"
+          >
+            <AudioLines className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">{micTestOn ? 'Dừng Test' : 'Test Mic'}</span>
+          </button>
+          {micTestOn && (
+            <div className="flex h-7 w-20 items-center gap-1 rounded-sm border border-[#7564D8]/35 bg-[#0E1119] px-2">
+              <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#252A3A]">
+                <div
+                  className="h-full rounded-full bg-[#D9B66F]"
+                  style={{ width: `${Math.round(micLevel * 100)}%` }}
+                />
+              </div>
+              <span className="text-[10px] tabular-nums text-[#D9B66F]">{Math.round(micLevel * 100)}%</span>
+            </div>
+          )}
           <button
             type="button"
             onClick={onToggleNarratorVoice}
@@ -722,6 +771,37 @@ export function GameTableView({
             </div>
           </div>
 
+          {view.players.some((player) => player.id !== view.myPlayerId && !player.isBot && voiceStates[player.id]?.micOn) && (
+            <div className="flex flex-wrap items-center gap-3 rounded-sm border border-[#D9B66F]/20 bg-[#121622]/85 px-3 py-2">
+              <span className="text-xs font-semibold text-[#D9B66F]">Âm lượng người chơi:</span>
+              {view.players
+                .filter((player) => player.id !== view.myPlayerId && !player.isBot && voiceStates[player.id]?.micOn)
+                .map((player) => (
+                  <div key={player.id} className="flex items-center gap-1.5">
+                    <span className="max-w-24 truncate text-xs text-[#F1EBDD]/75">{player.name}</span>
+                    <button
+                      type="button"
+                      onClick={() => onPeerMute(player.id)}
+                      aria-label={peerMuted[player.id] ? `Bật tiếng ${player.name}` : `Tắt tiếng ${player.name}`}
+                      className="cursor-pointer text-[#F1EBDD]/65 hover:text-[#D9B66F]"
+                    >
+                      {peerMuted[player.id] ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
+                    </button>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.05}
+                      value={peerMuted[player.id] ? 0 : (peerVolumes[player.id] ?? 1)}
+                      onChange={(event) => onPeerVolume(player.id, Number(event.target.value))}
+                      aria-label={`Âm lượng mic của ${player.name}`}
+                      className="h-1 w-16 cursor-pointer accent-[#D9B66F]"
+                    />
+                  </div>
+                ))}
+            </div>
+          )}
+
           {/* Active Action Banners (Night / Voting / Hunter) */}
           <AnimatePresence mode="wait">
             {view.nightPrompt && !view.nightPrompt.submitted && (
@@ -780,6 +860,20 @@ export function GameTableView({
                         </button>
                       )}
                     </div>
+                  )}
+                  {view.nightPrompt.step === 'JAILER' && (
+                    <button
+                      type="button"
+                      disabled={!view.nightPrompt.jailerShotAvailable}
+                      onClick={() => setJailerShootChoice((choice) => !choice)}
+                      className={`cursor-pointer rounded-sm border px-3.5 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-45 ${
+                        jailerShootChoice
+                          ? 'border-[#B83D4B] bg-[#B83D4B]/25 text-[#F4B4BC]'
+                          : 'border-[#F1EBDD]/25 bg-[#0E111A] text-[#F1EBDD]'
+                      }`}
+                    >
+                      {jailerShootChoice ? 'Bắn mục tiêu đêm nay' : 'Cầm tù, không bắn'}
+                    </button>
                   )}
                 </div>
 

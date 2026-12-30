@@ -4,6 +4,7 @@ export const ACTION_PRIORITY: Record<NightSubStep | 'SKIP', number> = {
   CUPID: 10,
   WILD_CHILD: 15,
   DOPPELGANGER: 20,
+  MOON_MAIDEN: 25,
   GUARD: 30,
   DEFENDER: 35,
   WEREWOLF: 40,
@@ -18,6 +19,7 @@ export const ACTION_PRIORITY: Record<NightSubStep | 'SKIP', number> = {
   SEER: 85,
   MEDIUM: 90,
   DETECTIVE: 95,
+  JAILER: 100,
   SKIP: 999,
 };
 

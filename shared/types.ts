@@ -1,5 +1,5 @@
 export type RoleId =
-  // Village faction (12)
+  // Village faction (14)
   | 'villager'
   | 'seer'
   | 'guard'
@@ -12,6 +12,8 @@ export type RoleId =
   | 'priest'
   | 'medium'
   | 'detective'
+  | 'moon_maiden'
+  | 'jailer'
   // Werewolf faction (7)
   | 'werewolf'
   | 'alpha_wolf'
@@ -71,6 +73,8 @@ export type NightSubStep =
   | 'SEER'
   | 'MEDIUM'
   | 'DETECTIVE'
+  | 'MOON_MAIDEN'
+  | 'JAILER'
   | 'WITCH';
 
 export type TieRule = 'no_lynch' | 'random' | 'revote';
@@ -85,7 +89,8 @@ export type DeathCause =
   | 'VILLAGE_LYNCH'
   | 'HUNTER_SHOT'
   | 'LOVER_HEARTBREAK'
-  | 'LITTLE_GIRL_CAUGHT';
+  | 'LITTLE_GIRL_CAUGHT'
+  | 'JAILER_SHOT';
 
 export type ChatChannel = 'public' | 'wolf' | 'dead' | 'narrator';
 
@@ -229,6 +234,7 @@ export interface PlayerState {
   witchPoisonUsed: boolean;
   alphaInfectUsed: boolean;
   priestWaterUsed: boolean;
+  jailerShotUsed: boolean;
   lastGuardedId: string | null;
   lastDefendedId: string | null;
   enchantedByPiper: boolean;
@@ -243,6 +249,9 @@ export interface PlayerState {
 
 export interface NightActionBuffer {
   cupidPair: [string, string] | null;
+  moonMaidenTarget: string | null;
+  jailerTarget: string | null;
+  jailerShootTarget: string | null;
   wolfVotes: Record<string, string>;
   wolfSecondaryVotes: Record<string, string>;
   alphaInfectTarget: string | null;
@@ -415,6 +424,7 @@ export interface NightPromptState {
   witchCanSelfSave?: boolean;
   alphaInfectAvailable?: boolean;
   priestWaterAvailable?: boolean;
+  jailerShotAvailable?: boolean;
   wolfDoubleKill?: boolean;
   wolfPackSelections?: Record<string, string>;
   wolfPackSecondarySelections?: Record<string, string>;
@@ -425,6 +435,7 @@ export interface PlayerView {
   hostId: string;
   myPlayerId: string;
   myRole: RoleId | null;
+  myJailerTargetId: string | null;
   myLoverId: string | null;
   myLoverName: string | null;
   mySeerChecks: Array<{ targetId: string; targetName: string; isWolf: boolean; night: number }>;

@@ -11,7 +11,7 @@ export interface AssetEntry {
 }
 
 export const PAINTED_ROLE_KEYS: Record<RoleId, string> = {
-  // Village (12)
+  // Village (14)
   villager: '/src/assets/images/role_villager_art_1798619462334.jpg',
   seer: '/src/assets/images/role_seer_art_1798618236182.jpg',
   guard: '/src/assets/images/role_guard_art_1798618238280.jpg',
@@ -24,6 +24,8 @@ export const PAINTED_ROLE_KEYS: Record<RoleId, string> = {
   priest: '/src/assets/images/role_priest_art_1798619487474.jpg',
   medium: '/src/assets/images/role_medium_art_1798619488205.jpg',
   detective: '/src/assets/images/role_detective_art_1798619488079.jpg',
+  moon_maiden: '/src/assets/images/role_moon_maiden.jpg',
+  jailer: '/src/assets/images/role_jailer.jpg',
   // Werewolf (7)
   werewolf: '/src/assets/images/role_werewolf_art_1798618235922.jpg',
   alpha_wolf: '/src/assets/images/role_alpha_wolf_art_1798619504417.jpg',
@@ -58,7 +60,7 @@ export const ASSET_MANIFEST: AssetEntry[] = [
   ...ROLE_IDS.map((roleId) => ({
     key: `role_${roleId}`,
     label: `${ROLE_DEFINITIONS[roleId].name} (${ROLE_DEFINITIONS[roleId].englishName})`,
-    kind: 'painted_jpg' as const,
+    kind: PAINTED_ROLE_KEYS[roleId].endsWith('.svg') ? 'vector_svg' as const : 'painted_jpg' as const,
     pathOrRenderer: PAINTED_ROLE_KEYS[roleId],
     status: 'ready' as const,
   })),

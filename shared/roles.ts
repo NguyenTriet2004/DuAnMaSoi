@@ -13,6 +13,8 @@ export const ROLE_IDS: RoleId[] = [
   'priest',
   'medium',
   'detective',
+  'moon_maiden',
+  'jailer',
   'werewolf',
   'alpha_wolf',
   'white_wolf',
@@ -28,7 +30,7 @@ export const ROLE_IDS: RoleId[] = [
 ];
 
 export const ROLE_DEFINITIONS: Record<RoleId, RoleConfig> = {
-  // ===== VILLAGE (12) =====
+  // ===== VILLAGE (14) =====
   villager: {
     id: 'villager',
     name: 'Dân làng',
@@ -301,6 +303,52 @@ export const ROLE_DEFINITIONS: Record<RoleId, RoleConfig> = {
     recommendedMinPlayers: 8,
     maxCount: 1,
     nightOrder: 16,
+  },
+  moon_maiden: {
+    id: 'moon_maiden',
+    name: 'Nguyệt nữ',
+    englishName: 'Moon Maiden',
+    faction: 'VILLAGE',
+    factionLabel: 'Phe Dân làng',
+    shortDesc: 'Mỗi đêm ngủ cùng một người để vô hiệu hóa kỹ năng đêm của họ.',
+    abilityDesc: 'Chọn một người còn sống khác. Trong đêm đó, người được chọn không thể thực hiện hành động kỹ năng ban đêm.',
+    triggerCondition: 'Còn sống và có ít nhất một người chơi khác.',
+    actionTiming: 'Ban đêm',
+    usesLimit: '1 người / đêm',
+    validTargets: '1 người chơi còn sống khác',
+    failCondition: 'Không thể chọn chính mình; không có hiệu lực nếu người chơi đã chết trước khi lượt kỹ năng diễn ra.',
+    interactions: 'Kỹ năng của mục tiêu bị vô hiệu hóa nhưng số phận, cặp đôi hoặc khiên thụ động không bị thay đổi.',
+    winCondition: 'Phe Dân làng chiến thắng.',
+    usageTip: 'Ưu tiên ngủ cùng vai trò Sói hoặc vai trò thông tin mạnh để chặn đòn quyết định.',
+    appearsAsWolfToSeer: false,
+    isNightWolfPack: false,
+    countsAsWolfForWin: false,
+    recommendedMinPlayers: 7,
+    maxCount: 1,
+    nightOrder: 3,
+  },
+  jailer: {
+    id: 'jailer',
+    name: 'Kẻ cầm tù',
+    englishName: 'Jailer',
+    faction: 'VILLAGE',
+    factionLabel: 'Phe Dân làng',
+    shortDesc: 'Cầm tù một người mỗi đêm để tra hỏi riêng bằng voice và có thể bắn một lần.',
+    abilityDesc: 'Chọn một người còn sống để tạo kênh voice riêng giữa bạn và người đó trong đêm. Một lần duy nhất trong trận, bạn có thể dùng kết quả tra hỏi để bắn hạ mục tiêu.',
+    triggerCondition: 'Còn sống và có ít nhất một người chơi khác.',
+    actionTiming: 'Ban đêm',
+    usesLimit: 'Cầm tù mỗi đêm · Bắn tối đa 1 lần cả trận',
+    validTargets: '1 người chơi còn sống khác',
+    failCondition: 'Không thể bắn lại sau khi đã dùng; mục tiêu bị Hộ vệ chặn sẽ sống sót.',
+    interactions: 'Chỉ Kẻ cầm tù và tù nhân ở kênh voice riêng trong đêm; phát súng bị Hộ vệ chặn.',
+    winCondition: 'Phe Dân làng chiến thắng.',
+    usageTip: 'Tra hỏi vai trò đáng ngờ trước khi dùng phát súng duy nhất.',
+    appearsAsWolfToSeer: false,
+    isNightWolfPack: false,
+    countsAsWolfForWin: false,
+    recommendedMinPlayers: 8,
+    maxCount: 1,
+    nightOrder: 6,
   },
 
   // ===== WEREWOLF (7) =====
@@ -742,6 +790,8 @@ export function getDeathCauseLabel(cause: string | null | undefined): string {
       return 'Chết theo người yêu';
     case 'LITTLE_GIRL_CAUGHT':
       return 'Bị Ma sói bắt gặp khi hé mắt';
+    case 'JAILER_SHOT':
+      return 'Trúng đạn của Kẻ cầm tù';
     default:
       return 'Không rõ nguyên nhân';
   }
@@ -810,6 +860,10 @@ export function getNightStepLabel(step: string | null): string {
       return 'Gọi hồn linh ảnh';
     case 'DETECTIVE':
       return 'Thám tử đối chiếu';
+    case 'MOON_MAIDEN':
+      return 'Nguyệt nữ phong ấn kỹ năng';
+    case 'JAILER':
+      return 'Kẻ cầm tù tra hỏi';
     case 'WITCH':
       return 'Phù thủy luyện thuốc';
     default:
@@ -851,6 +905,10 @@ export function getNightStepCallout(step: string | null): string {
       return 'Đến lượt Gọi hồn, thử trò chuyện với người đã khuất xem sao!';
     case 'DETECTIVE':
       return 'Đến lượt Thám tử, chọn hai người để xem có cùng phe không nè!';
+    case 'MOON_MAIDEN':
+      return 'Đến lượt Nguyệt nữ, chọn người sẽ mất kỹ năng đêm nay!';
+    case 'JAILER':
+      return 'Đến lượt Kẻ cầm tù, hãy chọn tù nhân để tra hỏi riêng!';
     case 'WITCH':
       return 'Đến lượt Phù thủy rồi! Cứu người hay tung bình độc đây ta?';
     default:

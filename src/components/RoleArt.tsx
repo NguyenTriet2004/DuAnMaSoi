@@ -9,7 +9,7 @@ export const DISCUSSION_TABLE_IMG = '/src/assets/images/discussion_table_arena_1
 export const GAME_MASTER_PORTRAIT_IMG = '/src/assets/images/game_master_portrait_1798620669057.jpg';
 
 const GENERATED_ROLE_IMAGES: Record<RoleId, string> = {
-  // Village (12)
+  // Village (14)
   villager: '/src/assets/images/role_villager_art_1798619462334.jpg',
   seer: '/src/assets/images/role_seer_art_1798618236182.jpg',
   guard: '/src/assets/images/role_guard_art_1798618238280.jpg',
@@ -22,6 +22,8 @@ const GENERATED_ROLE_IMAGES: Record<RoleId, string> = {
   priest: '/src/assets/images/role_priest_art_1798619487474.jpg',
   medium: '/src/assets/images/role_medium_art_1798619488205.jpg',
   detective: '/src/assets/images/role_detective_art_1798619488079.jpg',
+  moon_maiden: '/src/assets/images/role_moon_maiden.jpg',
+  jailer: '/src/assets/images/role_jailer.jpg',
   // Werewolf (7)
   werewolf: '/src/assets/images/role_werewolf_art_1798618235922.jpg',
   alpha_wolf: '/src/assets/images/role_alpha_wolf_art_1798619504417.jpg',

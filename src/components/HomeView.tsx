@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { BookOpen, Globe, History, KeyRound, Play, Plus, Sparkles, User, Volume2, VolumeX } from 'lucide-react';
-import { ROLE_DEFINITIONS } from '../../shared/roles.ts';
+import { ROLE_DEFINITIONS, ROLE_IDS } from '../../shared/roles.ts';
 import type { RoleId } from '../../shared/types.ts';
 import { soundEngine } from '../lib/audio.ts';
 import { RoleArt } from './RoleArt.tsx';
@@ -183,7 +183,7 @@ export function HomeView({
             className="flex cursor-pointer items-center gap-1.5 transition-colors hover:text-[#D9B66F]"
           >
             <Sparkles className="h-4 w-4" />
-            Bộ sưu tập 24 vai trò
+            Bộ sưu tập {ROLE_IDS.length} vai trò
           </button>
           <button
             type="button"
@@ -235,7 +235,7 @@ export function HomeView({
               Những Kẻ Bước Trong Đêm
             </h2>
             <p className="mt-1 text-sm text-[#F1EBDD]/68">
-              24 vai trò thuộc 3 phe có luật chơi, thứ tự gọi và tương tác xung đột rõ ràng trên máy chủ.
+              {ROLE_IDS.length} vai trò thuộc 3 phe có luật chơi, thứ tự gọi và tương tác xung đột rõ ràng trên máy chủ.
             </p>
           </div>
           <button
@@ -246,7 +246,7 @@ export function HomeView({
             }}
             className="cursor-pointer border-b border-[#D9B66F]/60 pb-0.5 text-sm font-medium text-[#D9B66F] transition-colors hover:text-[#F1EBDD]"
           >
-            Xem toàn bộ 24 nhân vật
+            Xem toàn bộ {ROLE_IDS.length} nhân vật
           </button>
         </div>
 

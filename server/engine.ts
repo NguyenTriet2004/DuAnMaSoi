@@ -30,6 +30,9 @@ export function makeId(prefix: string): string {
 export function createEmptyNightActions(): NightActionBuffer {
   return {
     cupidPair: null,
+    moonMaidenTarget: null,
+    jailerTarget: null,
+    jailerShootTarget: null,
     wolfVotes: {},
     wolfSecondaryVotes: {},
     alphaInfectTarget: null,
@@ -200,6 +203,7 @@ export function startGame(room: RoomState, rng: () => number = Math.random): { o
     p.witchPoisonUsed = false;
     p.alphaInfectUsed = false;
     p.priestWaterUsed = false;
+    p.jailerShotUsed = false;
     p.lastGuardedId = null;
     p.lastDefendedId = null;
     p.enchantedByPiper = false;
@@ -252,6 +256,8 @@ export function buildNightQueue(room: RoomState): NightSubStep[] {
     if (alive.some((p) => p.role === 'wild_child')) queue.push('WILD_CHILD');
     if (alive.some((p) => p.role === 'doppelganger')) queue.push('DOPPELGANGER');
   }
+  if (powersOk && alive.some((p) => p.role === 'moon_maiden')) queue.push('MOON_MAIDEN');
+  if (powersOk && alive.some((p) => p.role === 'jailer')) queue.push('JAILER');
   if (alive.some((p) => isWolfPackMember(p.role))) {
     queue.push('WEREWOLF');
   }
@@ -335,41 +341,46 @@ export function enterNight(room: RoomState): NightSubStep | null {
 
 export function getActivePlayersForNightStep(room: RoomState, step: NightSubStep): PlayerState[] {
   const alive = room.players.filter((p) => p.alive);
+  const active = alive.filter((p) => p.id !== room.nightActions.moonMaidenTarget);
   switch (step) {
     case 'CUPID':
-      return alive.filter((p) => p.role === 'cupid');
+      return active.filter((p) => p.role === 'cupid');
     case 'WILD_CHILD':
-      return alive.filter((p) => p.role === 'wild_child');
+      return active.filter((p) => p.role === 'wild_child');
     case 'DOPPELGANGER':
-      return alive.filter((p) => p.role === 'doppelganger');
+      return active.filter((p) => p.role === 'doppelganger');
     case 'WEREWOLF':
-      return alive.filter((p) => isWolfPackMember(p.role));
+      return active.filter((p) => isWolfPackMember(p.role));
     case 'ALPHA_WOLF':
-      return alive.filter((p) => p.role === 'alpha_wolf' && !p.alphaInfectUsed);
+      return active.filter((p) => p.role === 'alpha_wolf' && !p.alphaInfectUsed);
     case 'BIG_BAD_WOLF':
-      return alive.filter((p) => p.role === 'big_bad_wolf');
+      return active.filter((p) => p.role === 'big_bad_wolf');
     case 'LITTLE_GIRL':
-      return alive.filter((p) => p.role === 'little_girl');
+      return active.filter((p) => p.role === 'little_girl');
     case 'WHITE_WOLF':
-      return alive.filter((p) => p.role === 'white_wolf');
+      return active.filter((p) => p.role === 'white_wolf');
     case 'SERIAL_KILLER':
-      return alive.filter((p) => p.role === 'serial_killer');
+      return active.filter((p) => p.role === 'serial_killer');
     case 'PIPER':
-      return alive.filter((p) => p.role === 'piper');
+      return active.filter((p) => p.role === 'piper');
     case 'GUARD':
-      return alive.filter((p) => p.role === 'guard');
+      return active.filter((p) => p.role === 'guard');
     case 'DEFENDER':
-      return alive.filter((p) => p.role === 'defender');
+      return active.filter((p) => p.role === 'defender');
     case 'PRIEST':
-      return alive.filter((p) => p.role === 'priest' && !p.priestWaterUsed);
+      return active.filter((p) => p.role === 'priest' && !p.priestWaterUsed);
     case 'SEER':
-      return alive.filter((p) => p.role === 'seer');
+      return active.filter((p) => p.role === 'seer');
     case 'MEDIUM':
-      return alive.filter((p) => p.role === 'medium');
+      return active.filter((p) => p.role === 'medium');
     case 'DETECTIVE':
-      return alive.filter((p) => p.role === 'detective');
+      return active.filter((p) => p.role === 'detective');
+    case 'MOON_MAIDEN':
+      return active.filter((p) => p.role === 'moon_maiden');
+    case 'JAILER':
+      return active.filter((p) => p.role === 'jailer');
     case 'WITCH':
-      return alive.filter((p) => p.role === 'witch' && (!p.witchSaveUsed || !p.witchPoisonUsed));
+      return active.filter((p) => p.role === 'witch' && (!p.witchSaveUsed || !p.witchPoisonUsed));
   }
 }
 
@@ -385,6 +396,8 @@ export function getEligibleTargetsForStep(room: RoomState, player: PlayerState, 
     case 'PRIEST':
     case 'SEER':
     case 'DETECTIVE':
+    case 'MOON_MAIDEN':
+    case 'JAILER':
       return alive.filter((p) => p.id !== player.id).map((p) => p.id);
     case 'PIPER':
       return alive.filter((p) => p.id !== player.id && !p.enchantedByPiper).map((p) => p.id);
@@ -447,6 +460,8 @@ export interface NightActionPayload {
     | 'seer'
     | 'medium'
     | 'detective'
+    | 'moon_maiden'
+    | 'jailer'
     | 'witch'
     | 'skip';
   targetId?: string;
@@ -456,6 +471,7 @@ export interface NightActionPayload {
   infect?: boolean;
   poisonTargetId?: string | null;
   peek?: boolean;
+  shoot?: boolean;
 }
 
 export function submitNightAction(
@@ -484,6 +500,9 @@ export function submitNightAction(
   if (room.nightActions.stepSubmittedBy[player.id] && step !== 'WEREWOLF') {
     return { ok: false, error: 'Bạn đã gửi hành động cho lượt này rồi.' };
   }
+  if (step !== 'MOON_MAIDEN' && room.nightActions.moonMaidenTarget === player.id) {
+    return { ok: false, error: 'Nguyệt nữ đã ngủ cùng bạn và vô hiệu hóa kỹ năng đêm nay.' };
+  }
 
   const eligible = getEligibleTargetsForStep(room, player, step);
   let seerResult: { targetName: string; isWolf: boolean; title?: string } | undefined;
@@ -497,6 +516,41 @@ export function submitNightAction(
       actionType: 'SKIP',
       valid: true,
     });
+  } else if (step === 'MOON_MAIDEN') {
+    if (!payload.targetId || !eligible.includes(payload.targetId)) {
+      return { ok: false, error: 'Nguyệt nữ chỉ có thể ngủ cùng một người sống khác.' };
+    }
+    room.nightActions.moonMaidenTarget = payload.targetId;
+    enqueueNightAction(room, {
+      playerId: player.id,
+      roleId: player.role,
+      targetIds: [payload.targetId],
+      actionType: 'MOON_MAIDEN',
+      valid: true,
+    });
+    room.nightActions.stepSubmittedBy[player.id] = true;
+  } else if (step === 'JAILER') {
+    if (!payload.targetId || !eligible.includes(payload.targetId)) {
+      return { ok: false, error: 'Mục tiêu cầm tù không hợp lệ.' };
+    }
+    const shouldShoot = payload.shoot === true;
+    if (shouldShoot && player.jailerShotUsed) {
+      return { ok: false, error: 'Bạn đã dùng phát súng duy nhất của Kẻ cầm tù.' };
+    }
+    room.nightActions.jailerTarget = payload.targetId;
+    if (shouldShoot) {
+      room.nightActions.jailerShootTarget = payload.targetId;
+      player.jailerShotUsed = true;
+    }
+    enqueueNightAction(room, {
+      playerId: player.id,
+      roleId: player.role,
+      targetIds: [payload.targetId],
+      actionType: 'JAILER',
+      valid: true,
+      result: shouldShoot ? 'SHOT' : 'JAIL',
+    });
+    room.nightActions.stepSubmittedBy[player.id] = true;
   } else if (step === 'CUPID') {
     if (!payload.pairIds || payload.pairIds.length !== 2) {
       return { ok: false, error: 'Cần chọn đúng 2 người để ghép đôi.' };
@@ -1069,6 +1123,19 @@ export function resolveNight(
     }
   }
 
+  if (actions.jailerShootTarget) {
+    const target = room.players.find((p) => p.id === actions.jailerShootTarget && p.alive);
+    if (target) {
+      if (defenderId === target.id) {
+        savedCount += 1;
+        room.stats.savedIds.push(target.id);
+        addLog(room, 'save', `Hộ vệ đã chặn phát súng của Kẻ cầm tù nhắm vào ${target.name}.`, false);
+      } else {
+        pendingKills.push({ playerId: target.id, cause: 'JAILER_SHOT' });
+      }
+    }
+  }
+
   // Priest Holy Water (instant kill if wolf faction, harmless otherwise)
   if (actions.priestTarget) {
     const target = room.players.find((p) => p.id === actions.priestTarget && p.alive);
@@ -1533,6 +1600,24 @@ export function canSendChatMessage(room: RoomState, player: PlayerState | undefi
   return { ok: true };
 }
 
+export type VoiceChannel = 'public' | 'wolf' | 'jailer' | 'muted';
+
+export function getVoiceChannel(room: RoomState, player: PlayerState | undefined): VoiceChannel {
+  if (!player) return 'muted';
+  if (room.phase === 'LOBBY' || room.phase === 'GAME_OVER') return 'public';
+  if (!player.alive) return 'muted';
+  if (room.phase === 'NIGHT') {
+    if (
+      room.nightActions.jailerTarget &&
+      (player.role === 'jailer' || player.id === room.nightActions.jailerTarget)
+    ) {
+      return 'jailer';
+    }
+    return isWolfPackMember(player.role) ? 'wolf' : 'muted';
+  }
+  return 'public';
+}
+
 export function buildPlayerView(room: RoomState, viewerId: string): PlayerView {
   const viewer = room.players.find((p) => p.id === viewerId);
   const viewerIsWolf = viewer ? isWolfPackMember(viewer.role) : false;
@@ -1700,6 +1785,15 @@ export function buildPlayerView(room: RoomState, viewerId: string): PlayerView {
           base.title = 'Thám tử đối chiếu';
           base.instruction = 'Chọn đúng 2 người còn sống để biết họ CÙNG PHE hay KHÁC PHE.';
           break;
+        case 'MOON_MAIDEN':
+          base.title = 'Nguyệt nữ ngủ cùng';
+          base.instruction = 'Chọn 1 người còn sống khác để vô hiệu hóa kỹ năng ban đêm của họ.';
+          break;
+        case 'JAILER':
+          base.title = 'Kẻ cầm tù tra hỏi';
+          base.instruction = 'Chọn 1 tù nhân để mở kênh voice riêng. Bạn có thể bắn họ một lần duy nhất trong trận.';
+          base.jailerShotAvailable = !viewer.jailerShotUsed;
+          break;
         case 'WITCH': {
           const victim =
             room.config.witchSeesVictim && !viewer.witchSaveUsed && room.lastNightVictimId
@@ -1726,12 +1820,19 @@ export function buildPlayerView(room: RoomState, viewerId: string): PlayerView {
   });
   const filteredLog = room.log.filter((l) => l.publicVisible || room.phase === 'GAME_OVER');
   const myLover = viewer?.loverId ? room.players.find((p) => p.id === viewer.loverId) : null;
+  const jailerTargetId =
+    room.phase === 'NIGHT' &&
+    room.nightActions.jailerTarget &&
+    (viewer?.role === 'jailer' || room.nightActions.jailerTarget === viewerId)
+      ? room.nightActions.jailerTarget
+      : null;
 
   return {
     roomCode: room.roomCode,
     hostId: room.hostId,
     myPlayerId: viewerId,
     myRole: viewer?.role ?? null,
+    myJailerTargetId: jailerTargetId,
     myLoverId: viewer?.loverId ?? null,
     myLoverName: myLover?.name ?? null,
     mySeerChecks: viewer?.seerChecks ?? [],

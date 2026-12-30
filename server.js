@@ -204,6 +204,8 @@ var ROLE_IDS = [
   "priest",
   "medium",
   "detective",
+  "moon_maiden",
+  "jailer",
   "werewolf",
   "alpha_wolf",
   "white_wolf",
@@ -218,7 +220,7 @@ var ROLE_IDS = [
   "doppelganger"
 ];
 var ROLE_DEFINITIONS = {
-  // ===== VILLAGE (12) =====
+  // ===== VILLAGE (14) =====
   villager: {
     id: "villager",
     name: "D\xE2n l\xE0ng",
@@ -491,6 +493,52 @@ var ROLE_DEFINITIONS = {
     recommendedMinPlayers: 8,
     maxCount: 1,
     nightOrder: 16
+  },
+  moon_maiden: {
+    id: "moon_maiden",
+    name: "Nguy\u1EC7t n\u1EEF",
+    englishName: "Moon Maiden",
+    faction: "VILLAGE",
+    factionLabel: "Phe D\xE2n l\xE0ng",
+    shortDesc: "M\u1ED7i \u0111\xEAm ng\u1EE7 c\xF9ng m\u1ED9t ng\u01B0\u1EDDi \u0111\u1EC3 v\xF4 hi\u1EC7u h\xF3a k\u1EF9 n\u0103ng \u0111\xEAm c\u1EE7a h\u1ECD.",
+    abilityDesc: "Ch\u1ECDn m\u1ED9t ng\u01B0\u1EDDi c\xF2n s\u1ED1ng kh\xE1c. Trong \u0111\xEAm \u0111\xF3, ng\u01B0\u1EDDi \u0111\u01B0\u1EE3c ch\u1ECDn kh\xF4ng th\u1EC3 th\u1EF1c hi\u1EC7n h\xE0nh \u0111\u1ED9ng k\u1EF9 n\u0103ng ban \u0111\xEAm.",
+    triggerCondition: "C\xF2n s\u1ED1ng v\xE0 c\xF3 \xEDt nh\u1EA5t m\u1ED9t ng\u01B0\u1EDDi ch\u01A1i kh\xE1c.",
+    actionTiming: "Ban \u0111\xEAm",
+    usesLimit: "1 ng\u01B0\u1EDDi / \u0111\xEAm",
+    validTargets: "1 ng\u01B0\u1EDDi ch\u01A1i c\xF2n s\u1ED1ng kh\xE1c",
+    failCondition: "Kh\xF4ng th\u1EC3 ch\u1ECDn ch\xEDnh m\xECnh; kh\xF4ng c\xF3 hi\u1EC7u l\u1EF1c n\u1EBFu ng\u01B0\u1EDDi ch\u01A1i \u0111\xE3 ch\u1EBFt tr\u01B0\u1EDBc khi l\u01B0\u1EE3t k\u1EF9 n\u0103ng di\u1EC5n ra.",
+    interactions: "K\u1EF9 n\u0103ng c\u1EE7a m\u1EE5c ti\xEAu b\u1ECB v\xF4 hi\u1EC7u h\xF3a nh\u01B0ng s\u1ED1 ph\u1EADn, c\u1EB7p \u0111\xF4i ho\u1EB7c khi\xEAn th\u1EE5 \u0111\u1ED9ng kh\xF4ng b\u1ECB thay \u0111\u1ED5i.",
+    winCondition: "Phe D\xE2n l\xE0ng chi\u1EBFn th\u1EAFng.",
+    usageTip: "\u01AFu ti\xEAn ng\u1EE7 c\xF9ng vai tr\xF2 S\xF3i ho\u1EB7c vai tr\xF2 th\xF4ng tin m\u1EA1nh \u0111\u1EC3 ch\u1EB7n \u0111\xF2n quy\u1EBFt \u0111\u1ECBnh.",
+    appearsAsWolfToSeer: false,
+    isNightWolfPack: false,
+    countsAsWolfForWin: false,
+    recommendedMinPlayers: 7,
+    maxCount: 1,
+    nightOrder: 3
+  },
+  jailer: {
+    id: "jailer",
+    name: "K\u1EBB c\u1EA7m t\xF9",
+    englishName: "Jailer",
+    faction: "VILLAGE",
+    factionLabel: "Phe D\xE2n l\xE0ng",
+    shortDesc: "C\u1EA7m t\xF9 m\u1ED9t ng\u01B0\u1EDDi m\u1ED7i \u0111\xEAm \u0111\u1EC3 tra h\u1ECFi ri\xEAng b\u1EB1ng voice v\xE0 c\xF3 th\u1EC3 b\u1EAFn m\u1ED9t l\u1EA7n.",
+    abilityDesc: "Ch\u1ECDn m\u1ED9t ng\u01B0\u1EDDi c\xF2n s\u1ED1ng \u0111\u1EC3 t\u1EA1o k\xEAnh voice ri\xEAng gi\u1EEFa b\u1EA1n v\xE0 ng\u01B0\u1EDDi \u0111\xF3 trong \u0111\xEAm. M\u1ED9t l\u1EA7n duy nh\u1EA5t trong tr\u1EADn, b\u1EA1n c\xF3 th\u1EC3 d\xF9ng k\u1EBFt qu\u1EA3 tra h\u1ECFi \u0111\u1EC3 b\u1EAFn h\u1EA1 m\u1EE5c ti\xEAu.",
+    triggerCondition: "C\xF2n s\u1ED1ng v\xE0 c\xF3 \xEDt nh\u1EA5t m\u1ED9t ng\u01B0\u1EDDi ch\u01A1i kh\xE1c.",
+    actionTiming: "Ban \u0111\xEAm",
+    usesLimit: "C\u1EA7m t\xF9 m\u1ED7i \u0111\xEAm \xB7 B\u1EAFn t\u1ED1i \u0111a 1 l\u1EA7n c\u1EA3 tr\u1EADn",
+    validTargets: "1 ng\u01B0\u1EDDi ch\u01A1i c\xF2n s\u1ED1ng kh\xE1c",
+    failCondition: "Kh\xF4ng th\u1EC3 b\u1EAFn l\u1EA1i sau khi \u0111\xE3 d\xF9ng; m\u1EE5c ti\xEAu b\u1ECB H\u1ED9 v\u1EC7 ch\u1EB7n s\u1EBD s\u1ED1ng s\xF3t.",
+    interactions: "Ch\u1EC9 K\u1EBB c\u1EA7m t\xF9 v\xE0 t\xF9 nh\xE2n \u1EDF k\xEAnh voice ri\xEAng trong \u0111\xEAm; ph\xE1t s\xFAng b\u1ECB H\u1ED9 v\u1EC7 ch\u1EB7n.",
+    winCondition: "Phe D\xE2n l\xE0ng chi\u1EBFn th\u1EAFng.",
+    usageTip: "Tra h\u1ECFi vai tr\xF2 \u0111\xE1ng ng\u1EDD tr\u01B0\u1EDBc khi d\xF9ng ph\xE1t s\xFAng duy nh\u1EA5t.",
+    appearsAsWolfToSeer: false,
+    isNightWolfPack: false,
+    countsAsWolfForWin: false,
+    recommendedMinPlayers: 8,
+    maxCount: 1,
+    nightOrder: 6
   },
   // ===== WEREWOLF (7) =====
   werewolf: {
@@ -865,6 +913,10 @@ function getNightStepCallout(step) {
       return "\u0110\u1EBFn l\u01B0\u1EE3t G\u1ECDi h\u1ED3n, th\u1EED tr\xF2 chuy\u1EC7n v\u1EDBi ng\u01B0\u1EDDi \u0111\xE3 khu\u1EA5t xem sao!";
     case "DETECTIVE":
       return "\u0110\u1EBFn l\u01B0\u1EE3t Th\xE1m t\u1EED, ch\u1ECDn hai ng\u01B0\u1EDDi \u0111\u1EC3 xem c\xF3 c\xF9ng phe kh\xF4ng n\xE8!";
+    case "MOON_MAIDEN":
+      return "\u0110\u1EBFn l\u01B0\u1EE3t Nguy\u1EC7t n\u1EEF, ch\u1ECDn ng\u01B0\u1EDDi s\u1EBD m\u1EA5t k\u1EF9 n\u0103ng \u0111\xEAm nay!";
+    case "JAILER":
+      return "\u0110\u1EBFn l\u01B0\u1EE3t K\u1EBB c\u1EA7m t\xF9, h\xE3y ch\u1ECDn t\xF9 nh\xE2n \u0111\u1EC3 tra h\u1ECFi ri\xEAng!";
     case "WITCH":
       return "\u0110\u1EBFn l\u01B0\u1EE3t Ph\xF9 th\u1EE7y r\u1ED3i! C\u1EE9u ng\u01B0\u1EDDi hay tung b\xECnh \u0111\u1ED9c \u0111\xE2y ta?";
     default:
@@ -877,6 +929,7 @@ var ACTION_PRIORITY = {
   CUPID: 10,
   WILD_CHILD: 15,
   DOPPELGANGER: 20,
+  MOON_MAIDEN: 25,
   GUARD: 30,
   DEFENDER: 35,
   WEREWOLF: 40,
@@ -891,6 +944,7 @@ var ACTION_PRIORITY = {
   SEER: 85,
   MEDIUM: 90,
   DETECTIVE: 95,
+  JAILER: 100,
   SKIP: 999
 };
 var seq = 0;
@@ -1025,6 +1079,9 @@ function makeId(prefix) {
 function createEmptyNightActions() {
   return {
     cupidPair: null,
+    moonMaidenTarget: null,
+    jailerTarget: null,
+    jailerShootTarget: null,
     wolfVotes: {},
     wolfSecondaryVotes: {},
     alphaInfectTarget: null,
@@ -1159,6 +1216,7 @@ function startGame(room, rng = Math.random) {
     p.witchPoisonUsed = false;
     p.alphaInfectUsed = false;
     p.priestWaterUsed = false;
+    p.jailerShotUsed = false;
     p.lastGuardedId = null;
     p.lastDefendedId = null;
     p.enchantedByPiper = false;
@@ -1205,6 +1263,8 @@ function buildNightQueue(room) {
     if (alive.some((p) => p.role === "wild_child")) queue.push("WILD_CHILD");
     if (alive.some((p) => p.role === "doppelganger")) queue.push("DOPPELGANGER");
   }
+  if (powersOk && alive.some((p) => p.role === "moon_maiden")) queue.push("MOON_MAIDEN");
+  if (powersOk && alive.some((p) => p.role === "jailer")) queue.push("JAILER");
   if (alive.some((p) => isWolfPackMember(p.role))) {
     queue.push("WEREWOLF");
   }
@@ -1270,41 +1330,46 @@ function enterNight(room) {
 }
 function getActivePlayersForNightStep(room, step) {
   const alive = room.players.filter((p) => p.alive);
+  const active = alive.filter((p) => p.id !== room.nightActions.moonMaidenTarget);
   switch (step) {
     case "CUPID":
-      return alive.filter((p) => p.role === "cupid");
+      return active.filter((p) => p.role === "cupid");
     case "WILD_CHILD":
-      return alive.filter((p) => p.role === "wild_child");
+      return active.filter((p) => p.role === "wild_child");
     case "DOPPELGANGER":
-      return alive.filter((p) => p.role === "doppelganger");
+      return active.filter((p) => p.role === "doppelganger");
     case "WEREWOLF":
-      return alive.filter((p) => isWolfPackMember(p.role));
+      return active.filter((p) => isWolfPackMember(p.role));
     case "ALPHA_WOLF":
-      return alive.filter((p) => p.role === "alpha_wolf" && !p.alphaInfectUsed);
+      return active.filter((p) => p.role === "alpha_wolf" && !p.alphaInfectUsed);
     case "BIG_BAD_WOLF":
-      return alive.filter((p) => p.role === "big_bad_wolf");
+      return active.filter((p) => p.role === "big_bad_wolf");
     case "LITTLE_GIRL":
-      return alive.filter((p) => p.role === "little_girl");
+      return active.filter((p) => p.role === "little_girl");
     case "WHITE_WOLF":
-      return alive.filter((p) => p.role === "white_wolf");
+      return active.filter((p) => p.role === "white_wolf");
     case "SERIAL_KILLER":
-      return alive.filter((p) => p.role === "serial_killer");
+      return active.filter((p) => p.role === "serial_killer");
     case "PIPER":
-      return alive.filter((p) => p.role === "piper");
+      return active.filter((p) => p.role === "piper");
     case "GUARD":
-      return alive.filter((p) => p.role === "guard");
+      return active.filter((p) => p.role === "guard");
     case "DEFENDER":
-      return alive.filter((p) => p.role === "defender");
+      return active.filter((p) => p.role === "defender");
     case "PRIEST":
-      return alive.filter((p) => p.role === "priest" && !p.priestWaterUsed);
+      return active.filter((p) => p.role === "priest" && !p.priestWaterUsed);
     case "SEER":
-      return alive.filter((p) => p.role === "seer");
+      return active.filter((p) => p.role === "seer");
     case "MEDIUM":
-      return alive.filter((p) => p.role === "medium");
+      return active.filter((p) => p.role === "medium");
     case "DETECTIVE":
-      return alive.filter((p) => p.role === "detective");
+      return active.filter((p) => p.role === "detective");
+    case "MOON_MAIDEN":
+      return active.filter((p) => p.role === "moon_maiden");
+    case "JAILER":
+      return active.filter((p) => p.role === "jailer");
     case "WITCH":
-      return alive.filter((p) => p.role === "witch" && (!p.witchSaveUsed || !p.witchPoisonUsed));
+      return active.filter((p) => p.role === "witch" && (!p.witchSaveUsed || !p.witchPoisonUsed));
   }
 }
 function getEligibleTargetsForStep(room, player, step) {
@@ -1319,6 +1384,8 @@ function getEligibleTargetsForStep(room, player, step) {
     case "PRIEST":
     case "SEER":
     case "DETECTIVE":
+    case "MOON_MAIDEN":
+    case "JAILER":
       return alive.filter((p) => p.id !== player.id).map((p) => p.id);
     case "PIPER":
       return alive.filter((p) => p.id !== player.id && !p.enchantedByPiper).map((p) => p.id);
@@ -1373,6 +1440,9 @@ function submitNightAction(room, playerId, payload, rng = Math.random) {
   if (room.nightActions.stepSubmittedBy[player.id] && step !== "WEREWOLF") {
     return { ok: false, error: "B\u1EA1n \u0111\xE3 g\u1EEDi h\xE0nh \u0111\u1ED9ng cho l\u01B0\u1EE3t n\xE0y r\u1ED3i." };
   }
+  if (step !== "MOON_MAIDEN" && room.nightActions.moonMaidenTarget === player.id) {
+    return { ok: false, error: "Nguy\u1EC7t n\u1EEF \u0111\xE3 ng\u1EE7 c\xF9ng b\u1EA1n v\xE0 v\xF4 hi\u1EC7u h\xF3a k\u1EF9 n\u0103ng \u0111\xEAm nay." };
+  }
   const eligible = getEligibleTargetsForStep(room, player, step);
   let seerResult;
   if (payload.action === "skip") {
@@ -1384,6 +1454,41 @@ function submitNightAction(room, playerId, payload, rng = Math.random) {
       actionType: "SKIP",
       valid: true
     });
+  } else if (step === "MOON_MAIDEN") {
+    if (!payload.targetId || !eligible.includes(payload.targetId)) {
+      return { ok: false, error: "Nguy\u1EC7t n\u1EEF ch\u1EC9 c\xF3 th\u1EC3 ng\u1EE7 c\xF9ng m\u1ED9t ng\u01B0\u1EDDi s\u1ED1ng kh\xE1c." };
+    }
+    room.nightActions.moonMaidenTarget = payload.targetId;
+    enqueueNightAction(room, {
+      playerId: player.id,
+      roleId: player.role,
+      targetIds: [payload.targetId],
+      actionType: "MOON_MAIDEN",
+      valid: true
+    });
+    room.nightActions.stepSubmittedBy[player.id] = true;
+  } else if (step === "JAILER") {
+    if (!payload.targetId || !eligible.includes(payload.targetId)) {
+      return { ok: false, error: "M\u1EE5c ti\xEAu c\u1EA7m t\xF9 kh\xF4ng h\u1EE3p l\u1EC7." };
+    }
+    const shouldShoot = payload.shoot === true;
+    if (shouldShoot && player.jailerShotUsed) {
+      return { ok: false, error: "B\u1EA1n \u0111\xE3 d\xF9ng ph\xE1t s\xFAng duy nh\u1EA5t c\u1EE7a K\u1EBB c\u1EA7m t\xF9." };
+    }
+    room.nightActions.jailerTarget = payload.targetId;
+    if (shouldShoot) {
+      room.nightActions.jailerShootTarget = payload.targetId;
+      player.jailerShotUsed = true;
+    }
+    enqueueNightAction(room, {
+      playerId: player.id,
+      roleId: player.role,
+      targetIds: [payload.targetId],
+      actionType: "JAILER",
+      valid: true,
+      result: shouldShoot ? "SHOT" : "JAIL"
+    });
+    room.nightActions.stepSubmittedBy[player.id] = true;
   } else if (step === "CUPID") {
     if (!payload.pairIds || payload.pairIds.length !== 2) {
       return { ok: false, error: "C\u1EA7n ch\u1ECDn \u0111\xFAng 2 ng\u01B0\u1EDDi \u0111\u1EC3 gh\xE9p \u0111\xF4i." };
@@ -1893,6 +1998,18 @@ function resolveNight(room, rng = Math.random) {
       }
     }
   }
+  if (actions.jailerShootTarget) {
+    const target = room.players.find((p) => p.id === actions.jailerShootTarget && p.alive);
+    if (target) {
+      if (defenderId === target.id) {
+        savedCount += 1;
+        room.stats.savedIds.push(target.id);
+        addLog(room, "save", `H\u1ED9 v\u1EC7 \u0111\xE3 ch\u1EB7n ph\xE1t s\xFAng c\u1EE7a K\u1EBB c\u1EA7m t\xF9 nh\u1EAFm v\xE0o ${target.name}.`, false);
+      } else {
+        pendingKills.push({ playerId: target.id, cause: "JAILER_SHOT" });
+      }
+    }
+  }
   if (actions.priestTarget) {
     const target = room.players.find((p) => p.id === actions.priestTarget && p.alive);
     const priest = room.players.find((p) => p.role === "priest");
@@ -2286,6 +2403,18 @@ function canSendChatMessage(room, player, channel) {
   }
   return { ok: true };
 }
+function getVoiceChannel(room, player) {
+  if (!player) return "muted";
+  if (room.phase === "LOBBY" || room.phase === "GAME_OVER") return "public";
+  if (!player.alive) return "muted";
+  if (room.phase === "NIGHT") {
+    if (room.nightActions.jailerTarget && (player.role === "jailer" || player.id === room.nightActions.jailerTarget)) {
+      return "jailer";
+    }
+    return isWolfPackMember(player.role) ? "wolf" : "muted";
+  }
+  return "public";
+}
 function buildPlayerView(room, viewerId) {
   const viewer = room.players.find((p) => p.id === viewerId);
   const viewerIsWolf = viewer ? isWolfPackMember(viewer.role) : false;
@@ -2429,6 +2558,15 @@ function buildPlayerView(room, viewerId) {
           base.title = "Th\xE1m t\u1EED \u0111\u1ED1i chi\u1EBFu";
           base.instruction = "Ch\u1ECDn \u0111\xFAng 2 ng\u01B0\u1EDDi c\xF2n s\u1ED1ng \u0111\u1EC3 bi\u1EBFt h\u1ECD C\xD9NG PHE hay KH\xC1C PHE.";
           break;
+        case "MOON_MAIDEN":
+          base.title = "Nguy\u1EC7t n\u1EEF ng\u1EE7 c\xF9ng";
+          base.instruction = "Ch\u1ECDn 1 ng\u01B0\u1EDDi c\xF2n s\u1ED1ng kh\xE1c \u0111\u1EC3 v\xF4 hi\u1EC7u h\xF3a k\u1EF9 n\u0103ng ban \u0111\xEAm c\u1EE7a h\u1ECD.";
+          break;
+        case "JAILER":
+          base.title = "K\u1EBB c\u1EA7m t\xF9 tra h\u1ECFi";
+          base.instruction = "Ch\u1ECDn 1 t\xF9 nh\xE2n \u0111\u1EC3 m\u1EDF k\xEAnh voice ri\xEAng. B\u1EA1n c\xF3 th\u1EC3 b\u1EAFn h\u1ECD m\u1ED9t l\u1EA7n duy nh\u1EA5t trong tr\u1EADn.";
+          base.jailerShotAvailable = !viewer.jailerShotUsed;
+          break;
         case "WITCH": {
           const victim = room.config.witchSeesVictim && !viewer.witchSaveUsed && room.lastNightVictimId ? room.players.find((p) => p.id === room.lastNightVictimId) : null;
           base.title = "Ph\xF9 th\u1EE7y luy\u1EC7n thu\u1ED1c";
@@ -2450,11 +2588,13 @@ function buildPlayerView(room, viewerId) {
   });
   const filteredLog = room.log.filter((l) => l.publicVisible || room.phase === "GAME_OVER");
   const myLover = viewer?.loverId ? room.players.find((p) => p.id === viewer.loverId) : null;
+  const jailerTargetId = room.phase === "NIGHT" && room.nightActions.jailerTarget && (viewer?.role === "jailer" || room.nightActions.jailerTarget === viewerId) ? room.nightActions.jailerTarget : null;
   return {
     roomCode: room.roomCode,
     hostId: room.hostId,
     myPlayerId: viewerId,
     myRole: viewer?.role ?? null,
+    myJailerTargetId: jailerTargetId,
     myLoverId: viewer?.loverId ?? null,
     myLoverName: myLover?.name ?? null,
     mySeerChecks: viewer?.seerChecks ?? [],
@@ -2699,6 +2839,14 @@ function chooseBotNightAction(room, bot, step) {
       const a = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
       const b = pool[Math.floor(Math.random() * pool.length)];
       return { action: "detective", pairIds: [a, b] };
+    }
+    case "MOON_MAIDEN": {
+      const t = pickRandom(eligible);
+      return t ? { action: "moon_maiden", targetId: t } : { action: "skip" };
+    }
+    case "JAILER": {
+      const t = pickNonWolf(eligible);
+      return t ? { action: "jailer", targetId: t, shoot: !bot.jailerShotUsed && Math.random() < 0.1 } : { action: "skip" };
     }
     case "WITCH": {
       const victimId = room.lastNightVictimId;
@@ -3014,6 +3162,7 @@ var GameManager = class {
     this.socketToPlayer = /* @__PURE__ */ new Map();
     this.playerToSocket = /* @__PURE__ */ new Map();
     this.voiceStates = /* @__PURE__ */ new Map();
+    this.voiceChannels = /* @__PURE__ */ new Map();
     this.rateLimits = /* @__PURE__ */ new Map();
     this.history = [];
     this.io = io;
@@ -3278,14 +3427,23 @@ var GameManager = class {
     }
   }
   broadcastVoiceStates(roomCode) {
+    const room = this.rooms.get(roomCode);
+    if (!room) return;
     const map = this.voiceStates.get(roomCode);
-    const payload = {};
-    if (map) {
-      for (const [pid, state] of map.entries()) {
-        payload[pid] = state;
+    for (const viewer of room.players) {
+      const socketId = this.playerToSocket.get(viewer.id);
+      if (!socketId) continue;
+      const channel = getVoiceChannel(room, viewer);
+      const payload = {};
+      if (map && channel !== "muted") {
+        for (const peer of room.players) {
+          if (getVoiceChannel(room, peer) !== channel) continue;
+          const state = map.get(peer.id);
+          if (state) payload[peer.id] = state;
+        }
       }
+      this.io.to(socketId).emit("room:voice_states", payload);
     }
-    this.io.to(roomCode).emit("room:voice_states", payload);
   }
   enforceDeadVoiceMutes(room) {
     if (room.phase === "LOBBY" || room.phase === "GAME_OVER") return;
@@ -3373,7 +3531,10 @@ var GameManager = class {
     });
   }
   beginNightPhase(room) {
-    const firstStep = enterNight(room);
+    let firstStep = enterNight(room);
+    while (firstStep && getActivePlayersForNightStep(room, firstStep).length === 0) {
+      firstStep = advanceNightStep(room);
+    }
     if (!firstStep) {
       this.beginDayAnnouncement(room);
       return;
@@ -3396,7 +3557,10 @@ var GameManager = class {
   proceedNextNightStep(room) {
     if (room.phase !== "NIGHT") return;
     this.clearBotTimers(room.roomCode);
-    const next = advanceNightStep(room);
+    let next = advanceNightStep(room);
+    while (next && getActivePlayersForNightStep(room, next).length === 0) {
+      next = advanceNightStep(room);
+    }
     if (!next) {
       this.beginDayAnnouncement(room);
       return;
@@ -3617,6 +3781,7 @@ var GameManager = class {
       witchPoisonUsed: false,
       alphaInfectUsed: false,
       priestWaterUsed: false,
+      jailerShotUsed: false,
       lastGuardedId: null,
       lastDefendedId: null,
       enchantedByPiper: false,
@@ -3665,13 +3830,23 @@ var GameManager = class {
       vMap.delete(player.id);
       this.broadcastVoiceStates(room.roomCode);
     }
-    socket.to(room.roomCode).emit("voice:peer_left", { playerId: player.id });
+    const channelMap = this.voiceChannels.get(room.roomCode);
+    const previousChannel = channelMap?.get(player.id);
+    channelMap?.delete(player.id);
+    if (channelMap && previousChannel && previousChannel !== "muted") {
+      for (const peer of room.players) {
+        if (peer.id === player.id || channelMap.get(peer.id) !== previousChannel) continue;
+        const peerSocketId = this.playerToSocket.get(peer.id);
+        if (peerSocketId) this.io.to(peerSocketId).emit("voice:peer_left", { playerId: player.id });
+      }
+    }
     if (explicitLeave && room.phase === "LOBBY") {
       room.players = room.players.filter((p) => p.id !== player.id);
       if (room.players.every((p) => p.isBot)) {
         this.clearTimer(room.roomCode);
         this.clearBotTimers(room.roomCode);
         this.voiceStates.delete(room.roomCode);
+        this.voiceChannels.delete(room.roomCode);
         this.rooms.delete(room.roomCode);
         return;
       }
@@ -3689,6 +3864,7 @@ var GameManager = class {
           this.clearTimer(room.roomCode);
           this.clearBotTimers(room.roomCode);
           this.voiceStates.delete(room.roomCode);
+          this.voiceChannels.delete(room.roomCode);
           this.rooms.delete(room.roomCode);
         }
       }, 15 * 60 * 1e3);
@@ -4105,12 +4281,36 @@ var GameManager = class {
       const ctx = this.getSessionPlayer(socket);
       if (!ctx) return;
       const { room, player } = ctx;
+      const myChannel = getVoiceChannel(room, player);
+      const channelMap = this.voiceChannels.get(room.roomCode) ?? /* @__PURE__ */ new Map();
+      const previousChannel = channelMap.get(player.id);
+      if (previousChannel && previousChannel !== myChannel && previousChannel !== "muted") {
+        for (const peer of room.players) {
+          if (peer.id === player.id || channelMap.get(peer.id) !== previousChannel) continue;
+          const peerSocketId = this.playerToSocket.get(peer.id);
+          if (peerSocketId) this.io.to(peerSocketId).emit("voice:peer_left", { playerId: player.id });
+        }
+      }
+      channelMap.set(player.id, myChannel);
+      this.voiceChannels.set(room.roomCode, channelMap);
       const map = this.voiceStates.get(room.roomCode) ?? /* @__PURE__ */ new Map();
-      if (!map.has(player.id)) {
+      if (myChannel === "muted") {
+        map.set(player.id, { micOn: false, speaking: false });
+      } else if (!map.has(player.id)) {
         map.set(player.id, { micOn: false, speaking: false });
       }
       this.voiceStates.set(room.roomCode, map);
-      socket.to(room.roomCode).emit("voice:peer_joined", { playerId: player.id });
+      if (myChannel !== "muted") {
+        for (const peer of room.players) {
+          if (peer.id === player.id || peer.isBot || !peer.connected || channelMap.get(peer.id) !== myChannel || getVoiceChannel(room, peer) !== myChannel) {
+            continue;
+          }
+          const peerSocketId = this.playerToSocket.get(peer.id);
+          if (!peerSocketId) continue;
+          socket.emit("voice:peer_joined", { playerId: peer.id });
+          this.io.to(peerSocketId).emit("voice:peer_joined", { playerId: player.id });
+        }
+      }
       this.broadcastVoiceStates(room.roomCode);
     });
     socket.on("voice:state", (payload) => {
@@ -4118,9 +4318,10 @@ var GameManager = class {
       const ctx = this.getSessionPlayer(socket);
       if (!ctx) return;
       const { room, player } = ctx;
-      const deadRestricted = !player.alive && room.phase !== "LOBBY" && room.phase !== "GAME_OVER";
-      const micOn = deadRestricted ? false : Boolean(payload?.micOn);
-      const speaking = deadRestricted || !micOn ? false : Boolean(payload?.speaking);
+      const channel = getVoiceChannel(room, player);
+      const channelAllowed = channel !== "muted";
+      const micOn = channelAllowed && Boolean(payload?.micOn);
+      const speaking = channelAllowed && micOn && Boolean(payload?.speaking);
       const map = this.voiceStates.get(room.roomCode) ?? /* @__PURE__ */ new Map();
       const prev = map.get(player.id);
       if (!prev || prev.micOn !== micOn || prev.speaking !== speaking) {
@@ -4139,6 +4340,8 @@ var GameManager = class {
         if (!toPlayerId || toPlayerId === ctx.player.id || !payload?.signal) return;
         const target = ctx.room.players.find((p) => p.id === toPlayerId && !p.isBot);
         if (!target) return;
+        const senderChannel = getVoiceChannel(ctx.room, ctx.player);
+        if (senderChannel === "muted" || senderChannel !== getVoiceChannel(ctx.room, target)) return;
         const targetSockId = this.playerToSocket.get(target.id);
         if (!targetSockId) return;
         const rawLen = JSON.stringify(payload.signal).length;

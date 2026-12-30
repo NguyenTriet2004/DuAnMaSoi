@@ -20,21 +20,42 @@ class VoiceChatManager {
   private volume = 0.85;
   private peers = new Map<string, RTCPeerConnection>();
   private remoteAudios = new Map<string, HTMLAudioElement>();
+  private peerVolumes = new Map<string, number>();
+  private peerMuted = new Set<string>();
+  private pendingCandidates = new Map<string, RTCIceCandidateInit[]>();
+  private micTestAudio: HTMLAudioElement | null = null;
+  private micTestStream: MediaStream | null = null;
+  private micTestCtx: AudioContext | null = null;
+  private micTestTimer: number | null = null;
+  private micTestGeneration = 0;
+  private micTestStarting = false;
   private analyserCtx: AudioContext | null = null;
   private analyserTimer: number | null = null;
   private onMicChange?: (micOn: boolean) => void;
+  private onMicTestChange?: (testing: boolean) => void;
+  private onMicLevel?: (level: number) => void;
   private onError?: (msg: string) => void;
+  private voiceChannel: 'public' | 'wolf' | 'jailer' | 'muted' = 'public';
 
-  configure(socket: Socket, handlers: { onMicChange: (on: boolean) => void; onError: (msg: string) => void }) {
+  configure(socket: Socket, handlers: {
+    onMicChange: (on: boolean) => void;
+    onError: (msg: string) => void;
+    onMicTestChange?: (testing: boolean) => void;
+    onMicLevel?: (level: number) => void;
+  }) {
     if (this.socket === socket) {
       this.onMicChange = handlers.onMicChange;
       this.onError = handlers.onError;
+      this.onMicTestChange = handlers.onMicTestChange;
+      this.onMicLevel = handlers.onMicLevel;
       return;
     }
     this.detachSocketListeners();
     this.socket = socket;
     this.onMicChange = handlers.onMicChange;
     this.onError = handlers.onError;
+    this.onMicTestChange = handlers.onMicTestChange;
+    this.onMicLevel = handlers.onMicLevel;
 
     socket.on('voice:peer_joined', this.handlePeerJoined);
     socket.on('voice:peer_left', this.handlePeerLeft);
@@ -58,6 +79,20 @@ class VoiceChatManager {
     }
   }
 
+  syncChannel(channel: 'public' | 'wolf' | 'jailer' | 'muted') {
+    if (this.voiceChannel === channel) return;
+    this.voiceChannel = channel;
+    for (const peerId of Array.from(this.peers.keys())) {
+      this.closePeer(peerId);
+    }
+    if (channel === 'muted') {
+      this.forceMute();
+    }
+    if (this.socket && this.roomCode) {
+      this.socket.emit('voice:join');
+    }
+  }
+
   setVolume(vol: number) {
     this.volume = Math.max(0, Math.min(1, vol));
     this.applyRemoteVolume();
@@ -68,11 +103,22 @@ class VoiceChatManager {
     this.applyRemoteVolume();
   }
 
+  setPeerVolume(peerId: string, vol: number) {
+    this.peerVolumes.set(peerId, Math.max(0, Math.min(1, vol)));
+    this.applyRemoteVolume();
+  }
+
+  setPeerMuted(peerId: string, muted: boolean) {
+    if (muted) this.peerMuted.add(peerId);
+    else this.peerMuted.delete(peerId);
+    this.applyRemoteVolume();
+  }
+
   private applyRemoteVolume() {
-    const level = this.muted ? 0 : this.volume;
-    for (const audio of this.remoteAudios.values()) {
-      audio.volume = level;
-      audio.muted = this.muted;
+    for (const [peerId, audio] of this.remoteAudios.entries()) {
+      const peerMuted = this.peerMuted.has(peerId);
+      audio.volume = this.muted || peerMuted ? 0 : this.volume * (this.peerVolumes.get(peerId) ?? 1);
+      audio.muted = this.muted || peerMuted;
     }
   }
 
@@ -88,7 +134,7 @@ class VoiceChatManager {
   async toggleMic(canSpeak = true): Promise<boolean> {
     if (!canSpeak) {
       this.forceMute();
-      this.onError?.('Bạn không thể bật micro khi đã rời cuộc chơi.');
+      this.onError?.('Bạn chưa thể bật micro trong giai đoạn hiện tại.');
       return false;
     }
     if (this.micOn) {
@@ -145,6 +191,99 @@ class VoiceChatManager {
     });
     this.onMicChange?.(false);
     this.emitVoiceState();
+  }
+
+  async startMicTest(): Promise<boolean> {
+    if (this.micTestAudio) return true;
+    if (this.micTestStarting) return false;
+    const generation = ++this.micTestGeneration;
+    this.micTestStarting = true;
+    try {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        this.onError?.('Trình duyệt này không hỗ trợ kiểm tra micro.');
+        return false;
+      }
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtx) {
+        this.onError?.('Trình duyệt không hỗ trợ kiểm tra âm thanh.');
+        return false;
+      }
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: false,
+        },
+        video: false,
+      });
+      if (generation !== this.micTestGeneration) {
+        stream.getTracks().forEach((track) => track.stop());
+        return false;
+      }
+      this.micTestStream = stream;
+      const ctx = new AudioCtx();
+      this.micTestCtx = ctx;
+      await ctx.resume();
+      if (generation !== this.micTestGeneration) return false;
+      const source = ctx.createMediaStreamSource(stream);
+      const destination = ctx.createMediaStreamDestination();
+      const gain = ctx.createGain();
+      gain.gain.value = 0.75;
+      source.connect(gain);
+      gain.connect(destination);
+
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 256;
+      source.connect(analyser);
+      const data = new Uint8Array(analyser.frequencyBinCount);
+      const audio = new Audio();
+      this.micTestAudio = audio;
+      audio.srcObject = destination.stream;
+      audio.autoplay = true;
+      await audio.play();
+      this.onMicTestChange?.(true);
+      this.micTestTimer = window.setInterval(() => {
+        analyser.getByteFrequencyData(data);
+        let sum = 0;
+        for (let i = 0; i < data.length; i += 1) sum += data[i];
+        this.onMicLevel?.(Math.min(1, (sum / data.length) / 64));
+      }, 100);
+      return true;
+    } catch {
+      if (generation === this.micTestGeneration) {
+        this.stopMicTest();
+        this.onError?.('Không thể kiểm tra micro. Hãy cấp quyền mic và chọn thiết bị mic trong trình duyệt.');
+      }
+      return false;
+    } finally {
+      if (generation === this.micTestGeneration) this.micTestStarting = false;
+    }
+  }
+
+  stopMicTest() {
+    this.micTestGeneration += 1;
+    this.micTestStarting = false;
+    if (this.micTestTimer !== null) {
+      window.clearInterval(this.micTestTimer);
+      this.micTestTimer = null;
+    }
+    if (this.micTestAudio) {
+      this.micTestAudio.pause();
+      this.micTestAudio.srcObject = null;
+      this.micTestAudio = null;
+    }
+    if (this.micTestCtx) {
+      void this.micTestCtx.close().catch(() => {});
+      this.micTestCtx = null;
+    }
+    if (this.micTestStream) {
+      this.micTestStream.getTracks().forEach((track) => track.stop());
+      this.micTestStream = null;
+    }
+    this.onMicLevel?.(0);
+    this.onMicTestChange?.(false);
   }
 
   private attachLocalTracksToPeers() {
@@ -246,8 +385,7 @@ class VoiceChatManager {
         this.remoteAudios.set(peerId, audio);
       }
       audio.srcObject = stream;
-      audio.volume = this.muted ? 0 : this.volume;
-      audio.muted = this.muted;
+      this.applyRemoteVolume();
       void audio.play().catch(() => {});
     };
 
@@ -301,21 +439,43 @@ class VoiceChatManager {
         await pc.setRemoteDescription({ type: 'offer', sdp: signal.sdp });
         const answer = await pc.createAnswer();
         await pc.setLocalDescription(answer);
+        await this.flushPendingCandidates(fromPlayerId, pc);
         this.socket?.emit('voice:signal', {
           toPlayerId: fromPlayerId,
           signal: { type: 'answer', sdp: answer.sdp },
         });
       } else if (signal.type === 'answer' && signal.sdp) {
         await pc.setRemoteDescription({ type: 'answer', sdp: signal.sdp });
+        await this.flushPendingCandidates(fromPlayerId, pc);
       } else if (signal.type === 'candidate' && signal.candidate) {
-        await pc.addIceCandidate(signal.candidate);
+        if (pc.remoteDescription) {
+          await pc.addIceCandidate(signal.candidate);
+        } else {
+          const pending = this.pendingCandidates.get(fromPlayerId) ?? [];
+          pending.push(signal.candidate);
+          this.pendingCandidates.set(fromPlayerId, pending);
+        }
       }
     } catch {
       // Ignore stale ICE / SDP errors
     }
   };
 
+  private async flushPendingCandidates(peerId: string, pc: RTCPeerConnection) {
+    const pending = this.pendingCandidates.get(peerId);
+    if (!pending?.length) return;
+    this.pendingCandidates.delete(peerId);
+    for (const candidate of pending) {
+      try {
+        await pc.addIceCandidate(candidate);
+      } catch {
+        // Ignore candidates invalidated by a newer negotiation.
+      }
+    }
+  }
+
   private closePeer(peerId: string) {
+    this.pendingCandidates.delete(peerId);
     const pc = this.peers.get(peerId);
     if (pc) {
       pc.close();
@@ -330,6 +490,7 @@ class VoiceChatManager {
   }
 
   leaveRoom() {
+    this.stopMicTest();
     this.stopSpeakingDetector();
     if (this.localStream) {
       this.localStream.getTracks().forEach((t) => t.stop());
@@ -340,6 +501,7 @@ class VoiceChatManager {
     }
     this.micOn = false;
     this.speaking = false;
+    this.voiceChannel = 'public';
     this.roomCode = null;
     this.myPlayerId = null;
     this.onMicChange?.(false);

@@ -45,6 +45,10 @@ export default function App() {
   const [volume, setVolume] = useState(() => soundEngine.getVolume());
   const [reducedMotion, setReducedMotion] = useState(false);
   const [micOn, setMicOn] = useState(false);
+  const [micTestOn, setMicTestOn] = useState(false);
+  const [micLevel, setMicLevel] = useState(0);
+  const [peerVolumes, setPeerVolumes] = useState<Record<string, number>>({});
+  const [peerMuted, setPeerMuted] = useState<Record<string, boolean>>({});
   const [voiceStates, setVoiceStates] = useState<Record<string, VoicePeerState>>({});
   const [narratorVoiceEnabled, setNarratorVoiceEnabled] = useState(() =>
     narratorVoice.isEnabled()
@@ -85,6 +89,8 @@ export default function App() {
     voiceChat.configure(socket, {
       onMicChange: setMicOn,
       onError: showError,
+      onMicTestChange: setMicTestOn,
+      onMicLevel: setMicLevel,
     });
 
     const handleConnect = () => {
@@ -107,8 +113,21 @@ export default function App() {
 
       voiceChat.syncRoom(nextView.roomCode, nextView.myPlayerId);
 
-      // Auto-mute dead players during active match phases
       const me = nextView.players.find((p) => p.id === nextView.myPlayerId);
+      let voiceChannel: 'public' | 'wolf' | 'jailer' | 'muted';
+      if (!me?.alive && nextView.phase !== 'LOBBY' && nextView.phase !== 'GAME_OVER') {
+        voiceChannel = 'muted';
+      } else if (nextView.phase === 'NIGHT') {
+        if (nextView.myJailerTargetId) {
+          voiceChannel = 'jailer';
+        } else {
+          voiceChannel = nextView.allowedChannels.includes('wolf') ? 'wolf' : 'muted';
+        }
+      } else {
+        voiceChannel = 'public';
+      }
+      voiceChat.syncChannel(voiceChannel);
+
       if (me && !me.alive && nextView.phase !== 'LOBBY' && nextView.phase !== 'GAME_OVER') {
         voiceChat.forceMute();
       }
@@ -243,8 +262,33 @@ export default function App() {
     narratorVoice.unlock();
     const me = view?.players.find((p) => p.id === view.myPlayerId);
     const canSpeak =
-      !view || view.phase === 'LOBBY' || view.phase === 'GAME_OVER' || Boolean(me?.alive);
+      !view ||
+      view.phase === 'LOBBY' ||
+      view.phase === 'GAME_OVER' ||
+      (Boolean(me?.alive) &&
+        (view.phase !== 'NIGHT' || view.allowedChannels.includes('wolf') || Boolean(view.myJailerTargetId)));
     void voiceChat.toggleMic(canSpeak);
+  };
+
+  const handleToggleMicTest = () => {
+    if (micTestOn) {
+      voiceChat.stopMicTest();
+    } else {
+      void voiceChat.startMicTest();
+    }
+  };
+
+  const handlePeerVolume = (peerId: string, level: number) => {
+    setPeerVolumes((previous) => ({ ...previous, [peerId]: level }));
+    voiceChat.setPeerVolume(peerId, level);
+  };
+
+  const handlePeerMute = (peerId: string) => {
+    setPeerMuted((previous) => {
+      const mutedForPeer = !previous[peerId];
+      voiceChat.setPeerMuted(peerId, mutedForPeer);
+      return { ...previous, [peerId]: mutedForPeer };
+    });
   };
 
   const handleToggleNarratorVoice = () => {
@@ -383,6 +427,13 @@ export default function App() {
               view={view}
               micOn={micOn}
               voiceStates={voiceStates}
+              micTestOn={micTestOn}
+              micLevel={micLevel}
+              peerVolumes={peerVolumes}
+              peerMuted={peerMuted}
+              onToggleMicTest={handleToggleMicTest}
+              onPeerVolume={handlePeerVolume}
+              onPeerMute={handlePeerMute}
               narratorVoiceEnabled={narratorVoiceEnabled}
               onToggleMic={handleToggleMic}
               onToggleNarratorVoice={handleToggleNarratorVoice}
@@ -406,6 +457,13 @@ export default function App() {
               view={view}
               micOn={micOn}
               voiceStates={voiceStates}
+              micTestOn={micTestOn}
+              micLevel={micLevel}
+              peerVolumes={peerVolumes}
+              peerMuted={peerMuted}
+              onToggleMicTest={handleToggleMicTest}
+              onPeerVolume={handlePeerVolume}
+              onPeerMute={handlePeerMute}
               narratorVoiceEnabled={narratorVoiceEnabled}
               narratorSpeaking={narratorSpeaking}
               onToggleMic={handleToggleMic}

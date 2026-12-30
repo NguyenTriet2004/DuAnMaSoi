@@ -171,6 +171,14 @@ export function chooseBotNightAction(
       const b = pool[Math.floor(Math.random() * pool.length)];
       return { action: 'detective', pairIds: [a, b] };
     }
+    case 'MOON_MAIDEN': {
+      const t = pickRandom(eligible);
+      return t ? { action: 'moon_maiden', targetId: t } : { action: 'skip' };
+    }
+    case 'JAILER': {
+      const t = pickNonWolf(eligible);
+      return t ? { action: 'jailer', targetId: t, shoot: !bot.jailerShotUsed && Math.random() < 0.1 } : { action: 'skip' };
+    }
     case 'WITCH': {
       const victimId = room.lastNightVictimId;
       const canSave =

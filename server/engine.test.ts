@@ -11,6 +11,8 @@ import {
   createEmptyNightActions,
   createEmptyStats,
   enterNight,
+  getActivePlayersForNightStep,
+  getVoiceChannel,
   resolveDayVote,
   resolveNight,
   resolveVerdictVote,
@@ -42,6 +44,7 @@ function makePlayer(id: string, name: string, role: RoleId, extra?: Partial<Play
     witchPoisonUsed: false,
     alphaInfectUsed: false,
     priestWaterUsed: false,
+    jailerShotUsed: false,
     lastGuardedId: null,
     lastDefendedId: null,
     enchantedByPiper: false,
@@ -97,6 +100,54 @@ function makeRoom(players: PlayerState[], configOverrides?: Partial<RoomState['c
     chat: [],
   };
 }
+
+test("Moon Maiden disables the selected player's night action", () => {
+  const moonMaiden = makePlayer('p1', 'Nguyệt nữ', 'moon_maiden');
+  const wolf = makePlayer('p2', 'Sói', 'werewolf');
+  const room = makeRoom([moonMaiden, wolf, makePlayer('p3', 'Dân', 'villager')]);
+  room.nightStep = 'MOON_MAIDEN';
+  room.nightQueue = ['MOON_MAIDEN', 'WEREWOLF'];
+
+  const submission = submitNightAction(room, moonMaiden.id, { action: 'moon_maiden', targetId: wolf.id });
+  assert.equal(submission.ok, true);
+  room.nightStep = 'WEREWOLF';
+  assert.deepEqual(getActivePlayersForNightStep(room, 'WEREWOLF').map((player) => player.id), []);
+  assert.equal(submitNightAction(room, wolf.id, { action: 'wolf_bite', targetId: 'p3' }).ok, false);
+});
+
+test('Jailer shot resolves without a Serial Killer action and is one-use', () => {
+  const jailer = makePlayer('p1', 'Kẻ cầm tù', 'jailer');
+  const target = makePlayer('p2', 'Mục tiêu', 'villager');
+  const room = makeRoom([jailer, target, makePlayer('p3', 'Dân', 'villager')]);
+  room.nightStep = 'JAILER';
+  room.nightQueue = ['JAILER'];
+  assert.equal(
+    submitNightAction(room, jailer.id, { action: 'jailer', targetId: target.id, shoot: true }).ok,
+    true
+  );
+  assert.equal(jailer.jailerShotUsed, true);
+  room.nightActions.stepSubmittedBy = {};
+  assert.equal(
+    submitNightAction(room, jailer.id, { action: 'jailer', targetId: target.id, shoot: true }).ok,
+    false
+  );
+
+  const result = resolveNight(room);
+  assert.ok(result.reports.some((report) => report.playerId === target.id && report.cause === 'JAILER_SHOT'));
+});
+
+test('Jailer and jailed player keep a private voice channel for the night', () => {
+  const jailer = makePlayer('p1', 'Kẻ cầm tù', 'jailer');
+  const prisoner = makePlayer('p2', 'Tù nhân', 'villager');
+  const wolf = makePlayer('p3', 'Sói', 'werewolf');
+  const room = makeRoom([jailer, prisoner, wolf]);
+  room.nightActions.jailerTarget = prisoner.id;
+  room.nightStep = 'WEREWOLF';
+
+  assert.equal(getVoiceChannel(room, jailer), 'jailer');
+  assert.equal(getVoiceChannel(room, prisoner), 'jailer');
+  assert.equal(getVoiceChannel(room, wolf), 'wolf');
+});
 
 test('Wolf attacks Guarded target -> target survives', () => {
   const room = makeRoom([

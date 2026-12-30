@@ -35,6 +35,7 @@ import {
   enterNight,
   formatMatchHighlights,
   getActivePlayersForNightStep,
+  getVoiceChannel,
   makeId,
   resolveDayVote,
   resolveNight,
@@ -45,6 +46,7 @@ import {
   submitNightAction,
   submitVerdictVote,
   type NightActionPayload,
+  type VoiceChannel,
 } from './engine.ts';
 import { generateNarration } from './narrator.ts';
 
@@ -147,6 +149,7 @@ export class GameManager {
   private socketToPlayer = new Map<string, { roomCode: string; playerId: string }>();
   private playerToSocket = new Map<string, string>();
   private voiceStates = new Map<string, Map<string, { micOn: boolean; speaking: boolean }>>();
+  private voiceChannels = new Map<string, Map<string, VoiceChannel>>();
   private rateLimits = new Map<string, number[]>();
   private history: MatchRecord[] = [];
 
@@ -431,14 +434,23 @@ export class GameManager {
   }
 
   private broadcastVoiceStates(roomCode: string) {
+    const room = this.rooms.get(roomCode);
+    if (!room) return;
     const map = this.voiceStates.get(roomCode);
-    const payload: Record<string, { micOn: boolean; speaking: boolean }> = {};
-    if (map) {
-      for (const [pid, state] of map.entries()) {
-        payload[pid] = state;
+    for (const viewer of room.players) {
+      const socketId = this.playerToSocket.get(viewer.id);
+      if (!socketId) continue;
+      const channel = getVoiceChannel(room, viewer);
+      const payload: Record<string, { micOn: boolean; speaking: boolean }> = {};
+      if (map && channel !== 'muted') {
+        for (const peer of room.players) {
+          if (getVoiceChannel(room, peer) !== channel) continue;
+          const state = map.get(peer.id);
+          if (state) payload[peer.id] = state;
+        }
       }
+      this.io.to(socketId).emit('room:voice_states', payload);
     }
-    this.io.to(roomCode).emit('room:voice_states', payload);
   }
 
   private enforceDeadVoiceMutes(room: RoomState) {
@@ -535,7 +547,10 @@ export class GameManager {
   }
 
   private beginNightPhase(room: RoomState) {
-    const firstStep = enterNight(room);
+    let firstStep = enterNight(room);
+    while (firstStep && getActivePlayersForNightStep(room, firstStep).length === 0) {
+      firstStep = advanceNightStep(room);
+    }
     if (!firstStep) {
       this.beginDayAnnouncement(room);
       return;
@@ -560,7 +575,10 @@ export class GameManager {
   private proceedNextNightStep(room: RoomState) {
     if (room.phase !== 'NIGHT') return;
     this.clearBotTimers(room.roomCode);
-    const next = advanceNightStep(room);
+    let next = advanceNightStep(room);
+    while (next && getActivePlayersForNightStep(room, next).length === 0) {
+      next = advanceNightStep(room);
+    }
     if (!next) {
       this.beginDayAnnouncement(room);
       return;
@@ -808,6 +826,7 @@ export class GameManager {
       witchPoisonUsed: false,
       alphaInfectUsed: false,
       priestWaterUsed: false,
+      jailerShotUsed: false,
       lastGuardedId: null,
       lastDefendedId: null,
       enchantedByPiper: false,
@@ -861,7 +880,16 @@ export class GameManager {
       vMap.delete(player.id);
       this.broadcastVoiceStates(room.roomCode);
     }
-    socket.to(room.roomCode).emit('voice:peer_left', { playerId: player.id });
+    const channelMap = this.voiceChannels.get(room.roomCode);
+    const previousChannel = channelMap?.get(player.id);
+    channelMap?.delete(player.id);
+    if (channelMap && previousChannel && previousChannel !== 'muted') {
+      for (const peer of room.players) {
+        if (peer.id === player.id || channelMap.get(peer.id) !== previousChannel) continue;
+        const peerSocketId = this.playerToSocket.get(peer.id);
+        if (peerSocketId) this.io.to(peerSocketId).emit('voice:peer_left', { playerId: player.id });
+      }
+    }
 
     if (explicitLeave && room.phase === 'LOBBY') {
       room.players = room.players.filter((p) => p.id !== player.id);
@@ -869,6 +897,7 @@ export class GameManager {
         this.clearTimer(room.roomCode);
         this.clearBotTimers(room.roomCode);
         this.voiceStates.delete(room.roomCode);
+        this.voiceChannels.delete(room.roomCode);
         this.rooms.delete(room.roomCode);
         return;
       }
@@ -886,6 +915,7 @@ export class GameManager {
           this.clearTimer(room.roomCode);
           this.clearBotTimers(room.roomCode);
           this.voiceStates.delete(room.roomCode);
+          this.voiceChannels.delete(room.roomCode);
           this.rooms.delete(room.roomCode);
         }
       }, 15 * 60 * 1000);
@@ -1335,12 +1365,42 @@ export class GameManager {
       const ctx = this.getSessionPlayer(socket);
       if (!ctx) return;
       const { room, player } = ctx;
+      const myChannel = getVoiceChannel(room, player);
+      const channelMap = this.voiceChannels.get(room.roomCode) ?? new Map<string, VoiceChannel>();
+      const previousChannel = channelMap.get(player.id);
+      if (previousChannel && previousChannel !== myChannel && previousChannel !== 'muted') {
+        for (const peer of room.players) {
+          if (peer.id === player.id || channelMap.get(peer.id) !== previousChannel) continue;
+          const peerSocketId = this.playerToSocket.get(peer.id);
+          if (peerSocketId) this.io.to(peerSocketId).emit('voice:peer_left', { playerId: player.id });
+        }
+      }
+      channelMap.set(player.id, myChannel);
+      this.voiceChannels.set(room.roomCode, channelMap);
       const map = this.voiceStates.get(room.roomCode) ?? new Map();
-      if (!map.has(player.id)) {
+      if (myChannel === 'muted') {
+        map.set(player.id, { micOn: false, speaking: false });
+      } else if (!map.has(player.id)) {
         map.set(player.id, { micOn: false, speaking: false });
       }
       this.voiceStates.set(room.roomCode, map);
-      socket.to(room.roomCode).emit('voice:peer_joined', { playerId: player.id });
+      if (myChannel !== 'muted') {
+        for (const peer of room.players) {
+          if (
+            peer.id === player.id ||
+            peer.isBot ||
+            !peer.connected ||
+            channelMap.get(peer.id) !== myChannel ||
+            getVoiceChannel(room, peer) !== myChannel
+          ) {
+            continue;
+          }
+          const peerSocketId = this.playerToSocket.get(peer.id);
+          if (!peerSocketId) continue;
+          socket.emit('voice:peer_joined', { playerId: peer.id });
+          this.io.to(peerSocketId).emit('voice:peer_joined', { playerId: player.id });
+        }
+      }
       this.broadcastVoiceStates(room.roomCode);
     });
 
@@ -1349,9 +1409,10 @@ export class GameManager {
       const ctx = this.getSessionPlayer(socket);
       if (!ctx) return;
       const { room, player } = ctx;
-      const deadRestricted = !player.alive && room.phase !== 'LOBBY' && room.phase !== 'GAME_OVER';
-      const micOn = deadRestricted ? false : Boolean(payload?.micOn);
-      const speaking = deadRestricted || !micOn ? false : Boolean(payload?.speaking);
+      const channel = getVoiceChannel(room, player);
+      const channelAllowed = channel !== 'muted';
+      const micOn = channelAllowed && Boolean(payload?.micOn);
+      const speaking = channelAllowed && micOn && Boolean(payload?.speaking);
       const map = this.voiceStates.get(room.roomCode) ?? new Map();
       const prev = map.get(player.id);
       if (!prev || prev.micOn !== micOn || prev.speaking !== speaking) {
@@ -1371,6 +1432,8 @@ export class GameManager {
         if (!toPlayerId || toPlayerId === ctx.player.id || !payload?.signal) return;
         const target = ctx.room.players.find((p) => p.id === toPlayerId && !p.isBot);
         if (!target) return;
+        const senderChannel = getVoiceChannel(ctx.room, ctx.player);
+        if (senderChannel === 'muted' || senderChannel !== getVoiceChannel(ctx.room, target)) return;
         const targetSockId = this.playerToSocket.get(target.id);
         if (!targetSockId) return;
         // Reject oversized signaling blobs
