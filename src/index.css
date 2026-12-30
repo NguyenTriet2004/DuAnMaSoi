@@ -1,0 +1,196 @@
+@import "tailwindcss";
+
+@theme {
+  --color-abyss: #10131C;
+  --color-abyss-soft: #171B27;
+  --color-abyss-elev: #1F2435;
+  --color-mystic: #7564D8;
+  --color-crimson: #B83D4B;
+  --color-gold: #D9B66F;
+  --color-ivory: #F1EBDD;
+  --font-display: "Cinzel", "Be Vietnam Pro", "Cormorant Garamond", Georgia, serif;
+  --font-serif: "Cormorant Garamond", "Be Vietnam Pro", Georgia, serif;
+  --font-sans: "Be Vietnam Pro", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", "Be Vietnam Pro", ui-monospace, monospace;
+}
+
+@layer base {
+  html {
+    background-color: #10131C;
+    color: #F1EBDD;
+    font-family: var(--font-sans);
+    font-size: 16.5px;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: #10131C;
+    color: #F1EBDD;
+    overflow-x: hidden;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-lore {
+  font-family: var(--font-serif);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom subtle scrollbars for dark gothic panels */
+.gothic-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.gothic-scroll::-webkit-scrollbar-track {
+  background: rgba(16, 19, 28, 0.35);
+}
+.gothic-scroll::-webkit-scrollbar-thumb {
+  background: rgba(217, 182, 111, 0.28);
+  border-radius: 9999px;
+}
+.gothic-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(217, 182, 111, 0.48);
+}
+
+/* Compositor-only ambient animations */
+@keyframes mistDriftA {
+  0% {
+    transform: translate3d(-6%, 0, 0) scale(1.06);
+    opacity: 0.32;
+  }
+  50% {
+    transform: translate3d(5%, -1.5%, 0) scale(1.1);
+    opacity: 0.48;
+  }
+  100% {
+    transform: translate3d(-6%, 0, 0) scale(1.06);
+    opacity: 0.32;
+  }
+}
+
+@keyframes mistDriftB {
+  0% {
+    transform: translate3d(6%, 1%, 0) scale(1.08);
+    opacity: 0.24;
+  }
+  50% {
+    transform: translate3d(-5%, -1%, 0) scale(1.04);
+    opacity: 0.42;
+  }
+  100% {
+    transform: translate3d(6%, 1%, 0) scale(1.08);
+    opacity: 0.24;
+  }
+}
+
+@keyframes moonBreath {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.42;
+  }
+  50% {
+    transform: scale(1.08);
+    opacity: 0.62;
+  }
+}
+
+@keyframes lanternFlicker {
+  0%, 100% {
+    opacity: 0.62;
+  }
+  22% {
+    opacity: 0.92;
+  }
+  47% {
+    opacity: 0.54;
+  }
+  73% {
+    opacity: 0.86;
+  }
+  88% {
+    opacity: 0.68;
+  }
+}
+
+@keyframes wolfPass {
+  0%, 72% {
+    transform: translate3d(-115%, 0, 0);
+    opacity: 0;
+  }
+  78% {
+    opacity: 0.45;
+  }
+  92% {
+    opacity: 0.28;
+  }
+  100% {
+    transform: translate3d(115vw, 0, 0);
+    opacity: 0;
+  }
+}
+
+.anim-mist-a {
+  animation: mistDriftA 26s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.anim-mist-b {
+  animation: mistDriftB 34s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.anim-moon-glow {
+  animation: moonBreath 9s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.anim-lantern {
+  animation: lanternFlicker 4.5s ease-in-out infinite;
+  will-change: opacity;
+}
+
+.anim-wolf-pass {
+  animation: wolfPass 28s linear infinite;
+  will-change: transform, opacity;
+}
+
+.reduced-motion .anim-mist-a,
+.reduced-motion .anim-mist-b,
+.reduced-motion .anim-moon-glow,
+.reduced-motion .anim-lantern,
+.reduced-motion .anim-wolf-pass {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-mist-a,
+  .anim-mist-b,
+  .anim-moon-glow,
+  .anim-lantern,
+  .anim-wolf-pass {
+    animation: none !important;
+  }
+}
+
+/* Ornamental gold divider */
+.gold-rule {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(217, 182, 111, 0.52), transparent);
+}
+
+/* Backface hidden utility for tarot role card flip */
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+.backface-hidden {
+  backface-visibility: hidden;
+}
+.rotate-y-180 {
+  transform: rotateY(180deg);
+}

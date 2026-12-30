@@ -1,0 +1,6 @@
+{
+  "name": "THE LAST NIGHT – Ma Sói",
+  "description": "Game Ma Sói Online Dark Fantasy với quản trò tự động, multiplayer thời gian thực qua Socket.IO, đầy đủ vai trò và engine luật server-authoritative.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
