@@ -40,6 +40,7 @@ class VoiceChatManager {
   private peerVolumes = new Map<string, number>();
   private peerMuted = new Set<string>();
   private pendingCandidates = new Map<string, RTCIceCandidateInit[]>();
+  private audioUnlockPending = false;
   private micTestAudio: HTMLAudioElement | null = null;
   private micTestStream: MediaStream | null = null;
   private micTestCtx: AudioContext | null = null;
@@ -182,6 +183,24 @@ class VoiceChatManager {
     }
   }
 
+  private requestRemoteAudioUnlock() {
+    if (this.audioUnlockPending || typeof document === 'undefined') return;
+    this.audioUnlockPending = true;
+    document.addEventListener('pointerdown', this.unlockRemoteAudioPlayback, { once: true });
+    document.addEventListener('keydown', this.unlockRemoteAudioPlayback, { once: true });
+  }
+
+  private unlockRemoteAudioPlayback = () => {
+    document.removeEventListener('pointerdown', this.unlockRemoteAudioPlayback);
+    document.removeEventListener('keydown', this.unlockRemoteAudioPlayback);
+    this.audioUnlockPending = false;
+    for (const [peerId, audio] of this.remoteAudios) {
+      void audio.play().catch((error: unknown) => {
+        console.warn(`Unable to play remote voice audio for peer ${peerId}:`, error);
+      });
+    }
+  };
+
   isMicOn(): boolean {
     return this.micOn;
   }
@@ -192,6 +211,7 @@ class VoiceChatManager {
   }
 
   async toggleMic(canSpeak = true): Promise<boolean> {
+    this.unlockRemoteAudioPlayback();
     if (!canSpeak) {
       this.forceMute();
       this.onError?.('Bạn chưa thể bật micro trong giai đoạn hiện tại.');
@@ -446,7 +466,8 @@ class VoiceChatManager {
       audio.srcObject = stream;
       this.applyRemoteVolume();
       void audio.play().catch(() => {
-        this.onError?.('Trình duyệt đang chặn âm thanh voice. Hãy chạm vào trang rồi thử lại.');
+        this.requestRemoteAudioUnlock();
+        this.onError?.('Trình duyệt đang chặn tiếng người chơi khác. Chạm vào trang để bật âm thanh thoại.');
       });
     };
 
@@ -573,6 +594,11 @@ class VoiceChatManager {
     this.voiceJoinRevision += 1;
     this.stopMicTest();
     this.stopSpeakingDetector();
+    if (this.audioUnlockPending && typeof document !== 'undefined') {
+      document.removeEventListener('pointerdown', this.unlockRemoteAudioPlayback);
+      document.removeEventListener('keydown', this.unlockRemoteAudioPlayback);
+      this.audioUnlockPending = false;
+    }
     if (this.localStream) {
       this.localStream.getTracks().forEach((t) => t.stop());
       this.localStream = null;

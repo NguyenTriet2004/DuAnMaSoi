@@ -29,10 +29,32 @@ test('voice ICE config issues temporary coturn REST credentials', () => {
   assert.equal(turn.credential, expectedCredential);
 });
 
+test('voice ICE config accepts unexpired provider credentials', () => {
+  const now = 1_800_000_000_000;
+  const username = `v1:${Math.floor(now / 1000) + 3600}:provider-session`;
+  const config = createVoiceIceConfig(
+    {
+      TURN_URLS: 'turn:relay.example:3478?transport=udp,turns:relay.example:5349?transport=tcp',
+      TURN_USERNAME: username,
+      TURN_CREDENTIAL: 'temporary-provider-credential',
+    },
+    now
+  );
+
+  assert.equal(config.turnConfigured, true);
+  assert.equal(config.iceServers[1].username, username);
+  assert.equal(config.iceServers[1].credential, 'temporary-provider-credential');
+});
+
 test('voice ICE config rejects incomplete or invalid TURN settings', () => {
   assert.throws(() => createVoiceIceConfig({ TURN_URLS: 'turn:relay.example:3478' }));
   assert.throws(() => createVoiceIceConfig({
     TURN_URLS: 'https://relay.example',
     TURN_SHARED_SECRET: 'server-only-secret',
+  }));
+  assert.throws(() => createVoiceIceConfig({
+    TURN_URLS: 'turn:relay.example:3478',
+    TURN_USERNAME: 'v1:1790000000:expired',
+    TURN_CREDENTIAL: 'expired-credential',
   }));
 });
