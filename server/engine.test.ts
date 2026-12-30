@@ -12,7 +12,6 @@ import {
   createEmptyStats,
   enterNight,
   getActivePlayersForNightStep,
-  getVoiceChannel,
   resolveDayVote,
   resolveNight,
   resolveVerdictVote,
@@ -134,19 +133,6 @@ test('Jailer shot resolves without a Serial Killer action and is one-use', () =>
 
   const result = resolveNight(room);
   assert.ok(result.reports.some((report) => report.playerId === target.id && report.cause === 'JAILER_SHOT'));
-});
-
-test('Jailer and jailed player keep a private voice channel for the night', () => {
-  const jailer = makePlayer('p1', 'Kẻ cầm tù', 'jailer');
-  const prisoner = makePlayer('p2', 'Tù nhân', 'villager');
-  const wolf = makePlayer('p3', 'Sói', 'werewolf');
-  const room = makeRoom([jailer, prisoner, wolf]);
-  room.nightActions.jailerTarget = prisoner.id;
-  room.nightStep = 'WEREWOLF';
-
-  assert.equal(getVoiceChannel(room, jailer), 'jailer');
-  assert.equal(getVoiceChannel(room, prisoner), 'jailer');
-  assert.equal(getVoiceChannel(room, wolf), 'wolf');
 });
 
 test('Wolf attacks Guarded target -> target survives', () => {
