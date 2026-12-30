@@ -1,6 +1,7 @@
 // server.ts
 import "dotenv/config";
 import express from "express";
+import fs3 from "node:fs";
 import http from "node:http";
 import path3 from "node:path";
 import { Server } from "socket.io";
@@ -28,8 +29,10 @@ function sanitizeAvatar(input, fallback = "crow") {
 }
 
 // server/authStore.ts
-var DATA_DIR = path.resolve(process.cwd(), "data");
-var USERS_FILE = path.join(DATA_DIR, "users.json");
+var DEFAULT_DATA_DIR = path.resolve(process.cwd(), "data");
+var STORAGE_DIR = path.resolve(process.env.DATA_DIR || DEFAULT_DATA_DIR);
+var USERS_FILE = path.join(STORAGE_DIR, "users.json");
+var DEFAULT_USERS_FILE = path.join(DEFAULT_DATA_DIR, "users.json");
 function hashPassword(password, salt) {
   const realSalt = salt ?? crypto.randomBytes(16).toString("hex");
   const derived = crypto.scryptSync(password, realSalt, 64).toString("hex");
@@ -70,8 +73,9 @@ var AuthStore = class {
   }
   load() {
     try {
-      if (fs.existsSync(USERS_FILE)) {
-        const raw = fs.readFileSync(USERS_FILE, "utf8");
+      const sourceFile = fs.existsSync(USERS_FILE) ? USERS_FILE : DEFAULT_USERS_FILE;
+      if (fs.existsSync(sourceFile)) {
+        const raw = fs.readFileSync(sourceFile, "utf8");
         const list = JSON.parse(raw);
         if (Array.isArray(list)) {
           for (const item of list) {
@@ -82,14 +86,16 @@ var AuthStore = class {
           }
         }
       }
-    } catch {
+    } catch (error) {
+      console.error("Failed to load user data:", error);
     }
   }
   persist() {
     try {
-      fs.mkdirSync(DATA_DIR, { recursive: true });
+      fs.mkdirSync(STORAGE_DIR, { recursive: true });
       fs.writeFileSync(USERS_FILE, JSON.stringify(Array.from(this.users.values()), null, 2), "utf8");
-    } catch {
+    } catch (error) {
+      console.error("Failed to persist user data:", error);
     }
   }
   register(input) {
@@ -2916,8 +2922,10 @@ async function synthesizeNarrationSpeech(rawText) {
 }
 
 // server/gameManager.ts
-var HISTORY_DIR = path2.resolve(process.cwd(), "data");
+var DEFAULT_DATA_DIR2 = path2.resolve(process.cwd(), "data");
+var HISTORY_DIR = path2.resolve(process.env.DATA_DIR || DEFAULT_DATA_DIR2);
 var HISTORY_FILE = path2.join(HISTORY_DIR, "match-history.json");
+var DEFAULT_HISTORY_FILE = path2.join(DEFAULT_DATA_DIR2, "match-history.json");
 var MAX_HISTORY = 60;
 var MAX_CHAT_LEN = 320;
 var MAX_NAME_LEN = 22;
@@ -3025,14 +3033,16 @@ var GameManager = class {
   }
   loadHistory() {
     try {
-      if (fs2.existsSync(HISTORY_FILE)) {
-        const raw = fs2.readFileSync(HISTORY_FILE, "utf8");
+      const sourceFile = fs2.existsSync(HISTORY_FILE) ? HISTORY_FILE : DEFAULT_HISTORY_FILE;
+      if (fs2.existsSync(sourceFile)) {
+        const raw = fs2.readFileSync(sourceFile, "utf8");
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) {
           this.history = parsed.slice(0, MAX_HISTORY);
         }
       }
-    } catch {
+    } catch (error) {
+      console.error("Failed to load match history:", error);
       this.history = [];
     }
   }
@@ -3042,7 +3052,8 @@ var GameManager = class {
     try {
       fs2.mkdirSync(HISTORY_DIR, { recursive: true });
       fs2.writeFileSync(HISTORY_FILE, JSON.stringify(this.history, null, 2), "utf8");
-    } catch {
+    } catch (error) {
+      console.error("Failed to persist match history:", error);
     }
   }
   getHistory() {
@@ -4146,7 +4157,11 @@ var GameManager = class {
 };
 
 // server.ts
-var PORT = Number(process.env.PORT) || 3e3;
+var configuredPort = process.env.PORT;
+var PORT = configuredPort === void 0 ? 3e3 : Number(configuredPort);
+if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
+  throw new Error(`Invalid PORT value: ${configuredPort}`);
+}
 var isProd = process.env.NODE_ENV === "production";
 function extractBearer(req) {
   const auth = req.headers.authorization;
@@ -4155,7 +4170,39 @@ function extractBearer(req) {
   }
   return null;
 }
+function firstForwardedValue(value) {
+  const raw = Array.isArray(value) ? value[0] : value;
+  return raw?.split(",")[0].trim();
+}
 var ttsRateBuckets = /* @__PURE__ */ new Map();
+var authRateBuckets = /* @__PURE__ */ new Map();
+var AUTH_RATE_WINDOW_MS = 15 * 60 * 1e3;
+var AUTH_RATE_LIMIT = 12;
+function allowAuthAttempt(ip) {
+  const now = Date.now();
+  if (authRateBuckets.size >= 5e3) {
+    for (const [key, bucket2] of authRateBuckets) {
+      if (bucket2.resetAt <= now) authRateBuckets.delete(key);
+    }
+  }
+  let bucket = authRateBuckets.get(ip);
+  if (!bucket || bucket.resetAt <= now) {
+    if (!bucket && authRateBuckets.size >= 5e3) return false;
+    bucket = { count: 0, resetAt: now + AUTH_RATE_WINDOW_MS };
+    authRateBuckets.set(ip, bucket);
+  }
+  if (bucket.count >= AUTH_RATE_LIMIT) return false;
+  bucket.count += 1;
+  return true;
+}
+var authRateLimit = (req, res, next) => {
+  if (!allowAuthAttempt(req.ip || "unknown")) {
+    res.setHeader("Retry-After", String(Math.ceil(AUTH_RATE_WINDOW_MS / 1e3)));
+    res.status(429).json({ error: "Qu\xE1 nhi\u1EC1u l\u1EA7n th\u1EED. Vui l\xF2ng th\u1EED l\u1EA1i sau." });
+    return;
+  }
+  next();
+};
 function allowTtsRequest(key, maxPer30s = 18) {
   const now = Date.now();
   const list = (ttsRateBuckets.get(key) ?? []).filter((ts) => now - ts < 3e4);
@@ -4169,12 +4216,24 @@ function allowTtsRequest(key, maxPer30s = 18) {
 }
 async function bootstrap() {
   const app = express();
+  app.set("trust proxy", isProd ? 1 : false);
   app.use(express.json({ limit: "256kb" }));
   const server = http.createServer(app);
   const io = new Server(server, {
     cors: {
-      origin: true,
-      credentials: true
+      origin: false
+    },
+    allowRequest: (req, callback) => {
+      const origin = req.headers.origin;
+      if (!origin) {
+        callback(null, true);
+        return;
+      }
+      const forwardedHost = firstForwardedValue(req.headers["x-forwarded-host"]);
+      const host = forwardedHost || req.headers.host;
+      const forwardedProtocol = firstForwardedValue(req.headers["x-forwarded-proto"]);
+      const protocol = forwardedProtocol || (isProd ? "https" : "http");
+      callback(null, Boolean(host && origin === `${protocol}://${host}`));
     }
   });
   const authStore = new AuthStore();
@@ -4182,9 +4241,11 @@ async function bootstrap() {
   io.on("connection", (socket) => {
     gameManager.registerSocket(socket);
   });
-  app.get("/api/health", (_req, res) => {
+  const healthCheck = (_req, res) => {
     res.json({ ok: true });
-  });
+  };
+  app.get("/health", healthCheck);
+  app.get("/api/health", healthCheck);
   app.get("/api/rooms", (_req, res) => {
     res.json({ rooms: gameManager.getPublicRooms() });
   });
@@ -4211,14 +4272,19 @@ async function bootstrap() {
       res.status(400).json({ error: "N\u1ED9i dung \u0111\u1ECDc kh\xF4ng h\u1EE3p l\u1EC7." });
       return;
     }
-    const audio = await synthesizeNarrationSpeech(text);
-    if (!audio) {
-      res.status(503).json({ error: "Gi\u1ECDng \u0111\u1ECDc AI t\u1EA1m th\u1EDDi kh\xF4ng kh\u1EA3 d\u1EE5ng." });
-      return;
+    try {
+      const audio = await synthesizeNarrationSpeech(text);
+      if (!audio) {
+        res.status(503).json({ error: "Gi\u1ECDng \u0111\u1ECDc AI t\u1EA1m th\u1EDDi kh\xF4ng kh\u1EA3 d\u1EE5ng." });
+        return;
+      }
+      res.json(audio);
+    } catch (error) {
+      console.error("Narrator TTS request failed:", error);
+      res.status(500).json({ error: "Kh\xF4ng th\u1EC3 t\u1EA1o gi\u1ECDng \u0111\u1ECDc l\xFAc n\xE0y." });
     }
-    res.json(audio);
   });
-  app.post("/api/auth/register", (req, res) => {
+  app.post("/api/auth/register", authRateLimit, (req, res) => {
     const { username, password, nickname, avatarId } = req.body ?? {};
     const out = authStore.register({ username, password, nickname, avatarId });
     if (!out.ok) {
@@ -4227,7 +4293,7 @@ async function bootstrap() {
     }
     res.status(201).json({ token: out.token, user: out.user });
   });
-  app.post("/api/auth/login", (req, res) => {
+  app.post("/api/auth/login", authRateLimit, (req, res) => {
     const { username, password } = req.body ?? {};
     const out = authStore.login({ username, password });
     if (!out.ok) {
@@ -4262,6 +4328,9 @@ async function bootstrap() {
     }
     res.json({ user });
   });
+  app.use("/api", (_req, res) => {
+    res.status(404).json({ error: "Kh\xF4ng t\xECm th\u1EA5y API." });
+  });
   if (!isProd) {
     const { createServer: createViteServer } = await import("vite");
     const vite = await createViteServer({
@@ -4271,13 +4340,30 @@ async function bootstrap() {
     app.use(vite.middlewares);
   } else {
     const distDir = path3.resolve(process.cwd(), "dist");
+    const indexFile = path3.join(distDir, "index.html");
+    if (!fs3.existsSync(indexFile)) {
+      throw new Error(`Production frontend build not found: ${indexFile}`);
+    }
     app.use(express.static(distDir));
     app.get("*", (_req, res) => {
-      res.sendFile(path3.join(distDir, "index.html"));
+      res.sendFile(indexFile);
     });
   }
+  app.use(
+    (error, _req, res, _next) => {
+      console.error("HTTP request failed:", error);
+      const status = typeof error.status === "number" && error.status >= 400 && error.status < 500 ? error.status : 500;
+      res.status(status).json({
+        error: status === 400 ? "N\u1ED9i dung y\xEAu c\u1EA7u kh\xF4ng h\u1EE3p l\u1EC7." : "L\u1ED7i m\xE1y ch\u1EE7."
+      });
+    }
+  );
+  server.once("error", (error) => {
+    console.error("HTTP server failed:", error);
+    process.exitCode = 1;
+  });
   server.listen(PORT, "0.0.0.0", () => {
-    console.log(`THE LAST NIGHT server listening on http://localhost:${PORT}`);
+    console.log(`THE LAST NIGHT server listening on 0.0.0.0:${PORT}`);
   });
 }
 bootstrap().catch((err) => {

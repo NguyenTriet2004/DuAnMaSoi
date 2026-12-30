@@ -48,8 +48,10 @@ import {
 } from './engine.ts';
 import { generateNarration } from './narrator.ts';
 
-const HISTORY_DIR = path.resolve(process.cwd(), 'data');
+const DEFAULT_DATA_DIR = path.resolve(process.cwd(), 'data');
+const HISTORY_DIR = path.resolve(process.env.DATA_DIR || DEFAULT_DATA_DIR);
 const HISTORY_FILE = path.join(HISTORY_DIR, 'match-history.json');
+const DEFAULT_HISTORY_FILE = path.join(DEFAULT_DATA_DIR, 'match-history.json');
 const MAX_HISTORY = 60;
 const MAX_CHAT_LEN = 320;
 const MAX_NAME_LEN = 22;
@@ -168,14 +170,16 @@ export class GameManager {
 
   private loadHistory() {
     try {
-      if (fs.existsSync(HISTORY_FILE)) {
-        const raw = fs.readFileSync(HISTORY_FILE, 'utf8');
+      const sourceFile = fs.existsSync(HISTORY_FILE) ? HISTORY_FILE : DEFAULT_HISTORY_FILE;
+      if (fs.existsSync(sourceFile)) {
+        const raw = fs.readFileSync(sourceFile, 'utf8');
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) {
           this.history = parsed.slice(0, MAX_HISTORY);
         }
       }
-    } catch {
+    } catch (error) {
+      console.error('Failed to load match history:', error);
       this.history = [];
     }
   }
@@ -186,8 +190,8 @@ export class GameManager {
     try {
       fs.mkdirSync(HISTORY_DIR, { recursive: true });
       fs.writeFileSync(HISTORY_FILE, JSON.stringify(this.history, null, 2), 'utf8');
-    } catch {
-      // Non-fatal
+    } catch (error) {
+      console.error('Failed to persist match history:', error);
     }
   }
 

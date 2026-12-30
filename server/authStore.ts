@@ -8,8 +8,10 @@ interface StoredUser extends UserProfile {
   passwordHash: string; // salt:scryptHex
 }
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
-const USERS_FILE = path.join(DATA_DIR, 'users.json');
+const DEFAULT_DATA_DIR = path.resolve(process.cwd(), 'data');
+const STORAGE_DIR = path.resolve(process.env.DATA_DIR || DEFAULT_DATA_DIR);
+const USERS_FILE = path.join(STORAGE_DIR, 'users.json');
+const DEFAULT_USERS_FILE = path.join(DEFAULT_DATA_DIR, 'users.json');
 
 function hashPassword(password: string, salt?: string): string {
   const realSalt = salt ?? crypto.randomBytes(16).toString('hex');
@@ -54,8 +56,9 @@ export class AuthStore {
 
   private load() {
     try {
-      if (fs.existsSync(USERS_FILE)) {
-        const raw = fs.readFileSync(USERS_FILE, 'utf8');
+      const sourceFile = fs.existsSync(USERS_FILE) ? USERS_FILE : DEFAULT_USERS_FILE;
+      if (fs.existsSync(sourceFile)) {
+        const raw = fs.readFileSync(sourceFile, 'utf8');
         const list = JSON.parse(raw);
         if (Array.isArray(list)) {
           for (const item of list as StoredUser[]) {
@@ -66,17 +69,17 @@ export class AuthStore {
           }
         }
       }
-    } catch {
-      // Non-fatal
+    } catch (error) {
+      console.error('Failed to load user data:', error);
     }
   }
 
   private persist() {
     try {
-      fs.mkdirSync(DATA_DIR, { recursive: true });
+      fs.mkdirSync(STORAGE_DIR, { recursive: true });
       fs.writeFileSync(USERS_FILE, JSON.stringify(Array.from(this.users.values()), null, 2), 'utf8');
-    } catch {
-      // Non-fatal
+    } catch (error) {
+      console.error('Failed to persist user data:', error);
     }
   }
 
