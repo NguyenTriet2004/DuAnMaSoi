@@ -5,15 +5,30 @@ export interface VoicePeerState {
   speaking: boolean;
 }
 
-const ICE_CONFIG: RTCConfiguration = {
-  iceServers: [{ urls: 'stun:stun.l.google.com:19302' }],
-};
+const DEFAULT_ICE_SERVERS: RTCIceServer[] = [{ urls: 'stun:stun.l.google.com:19302' }];
+
+function isIceServer(value: unknown): value is RTCIceServer {
+  if (!value || typeof value !== 'object') return false;
+  const server = value as Record<string, unknown>;
+  const validUrls =
+    typeof server.urls === 'string' ||
+    (Array.isArray(server.urls) && server.urls.every((url) => typeof url === 'string'));
+  return (
+    validUrls &&
+    (server.username === undefined || typeof server.username === 'string') &&
+    (server.credential === undefined || typeof server.credential === 'string')
+  );
+}
 
 class VoiceChatManager {
   private socket: Socket | null = null;
   private myPlayerId: string | null = null;
   private roomCode: string | null = null;
   private localStream: MediaStream | null = null;
+  private iceServers = DEFAULT_ICE_SERVERS;
+  private iceConfigPromise: Promise<void> = Promise.resolve();
+  private turnConfigured = false;
+  private voiceJoinRevision = 0;
   private micOn = false;
   private speaking = false;
   private muted = false;
@@ -21,6 +36,7 @@ class VoiceChatManager {
   private peers = new Map<string, RTCPeerConnection>();
   private remoteAudios = new Map<string, HTMLAudioElement>();
   private makingOffers = new WeakSet<RTCPeerConnection>();
+  private peerRestartAttempts = new Map<string, number>();
   private peerVolumes = new Map<string, number>();
   private peerMuted = new Set<string>();
   private pendingCandidates = new Map<string, RTCIceCandidateInit[]>();
@@ -57,6 +73,7 @@ class VoiceChatManager {
     this.onError = handlers.onError;
     this.onMicTestChange = handlers.onMicTestChange;
     this.onMicLevel = handlers.onMicLevel;
+    this.iceConfigPromise = this.loadIceConfig();
 
     socket.on('voice:peer_joined', this.handlePeerJoined);
     socket.on('voice:peer_left', this.handlePeerLeft);
@@ -70,13 +87,55 @@ class VoiceChatManager {
     this.socket.off('voice:signal', this.handleSignal);
   }
 
+  private async loadIceConfig() {
+    this.iceServers = DEFAULT_ICE_SERVERS;
+    this.turnConfigured = false;
+    try {
+      const response = await fetch('/api/voice/ice-config', { cache: 'no-store' });
+      if (!response.ok) throw new Error(`ICE config request failed: ${response.status}`);
+      const result: unknown = await response.json();
+      if (!result || typeof result !== 'object') throw new Error('Invalid ICE config response.');
+      const config = result as Record<string, unknown>;
+      if (!Array.isArray(config.iceServers) || !config.iceServers.every(isIceServer)) {
+        throw new Error('Invalid ICE server list.');
+      }
+      this.iceServers = config.iceServers;
+      this.turnConfigured = config.turnConfigured === true;
+    } catch (error) {
+      console.error('Unable to load voice ICE configuration:', error);
+    }
+  }
+
+  rejoinAfterReconnect() {
+    this.iceConfigPromise = this.loadIceConfig();
+    void this.joinVoiceRoom();
+  }
+
+  private async joinVoiceRoom() {
+    const revision = ++this.voiceJoinRevision;
+    const socket = this.socket;
+    const roomCode = this.roomCode;
+    const playerId = this.myPlayerId;
+    if (!socket || !roomCode || !playerId) return;
+    await this.iceConfigPromise;
+    if (
+      socket === this.socket &&
+      revision === this.voiceJoinRevision &&
+      socket.connected &&
+      roomCode === this.roomCode &&
+      playerId === this.myPlayerId
+    ) {
+      socket.emit('voice:join');
+    }
+  }
+
   syncRoom(roomCode: string | null, myPlayerId: string | null) {
     if (roomCode === this.roomCode && myPlayerId === this.myPlayerId) return;
     this.leaveRoom();
     this.roomCode = roomCode;
     this.myPlayerId = myPlayerId;
     if (roomCode && myPlayerId && this.socket) {
-      this.socket.emit('voice:join');
+      void this.joinVoiceRoom();
     }
   }
 
@@ -90,7 +149,7 @@ class VoiceChatManager {
       this.forceMute();
     }
     if (this.socket && this.roomCode) {
-      this.socket.emit('voice:join');
+      void this.joinVoiceRoom();
     }
   }
 
@@ -354,7 +413,7 @@ class VoiceChatManager {
     const existing = this.peers.get(peerId);
     if (existing) return existing;
 
-    const pc = new RTCPeerConnection(ICE_CONFIG);
+    const pc = new RTCPeerConnection({ iceServers: this.iceServers });
     this.peers.set(peerId, pc);
     const audioTransceiver = pc.addTransceiver('audio', { direction: 'sendrecv' });
 
@@ -386,11 +445,26 @@ class VoiceChatManager {
       }
       audio.srcObject = stream;
       this.applyRemoteVolume();
-      void audio.play().catch(() => {});
+      void audio.play().catch(() => {
+        this.onError?.('Trình duyệt đang chặn âm thanh voice. Hãy chạm vào trang rồi thử lại.');
+      });
     };
 
     pc.onconnectionstatechange = () => {
-      if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
+      if (pc.connectionState === 'connected') {
+        this.peerRestartAttempts.delete(peerId);
+      } else if (pc.connectionState === 'failed') {
+        this.onError?.(
+          this.turnConfigured
+            ? 'Kết nối voice thất bại. Hãy kiểm tra TURN_URLS, TURN_SHARED_SECRET và kết nối mạng.'
+            : 'Mạng đang chặn kết nối trực tiếp. Cần cấu hình TURN relay trên Render để truyền voice ổn định.'
+        );
+        const attempts = this.peerRestartAttempts.get(peerId) ?? 0;
+        if (this.myPlayerId && this.myPlayerId > peerId && attempts < 2) {
+          this.peerRestartAttempts.set(peerId, attempts + 1);
+          void this.createAndSendOffer(peerId, pc, true);
+        }
+      } else if (pc.connectionState === 'closed') {
         this.closePeer(peerId);
       }
     };
@@ -398,11 +472,11 @@ class VoiceChatManager {
     return pc;
   }
 
-  private async createAndSendOffer(peerId: string, pc: RTCPeerConnection) {
+  private async createAndSendOffer(peerId: string, pc: RTCPeerConnection, iceRestart = false) {
     if (pc.signalingState !== 'stable' || this.makingOffers.has(pc)) return;
     this.makingOffers.add(pc);
     try {
-      const offer = await pc.createOffer();
+      const offer = await pc.createOffer({ iceRestart });
       if (pc.signalingState !== 'stable') return;
       await pc.setLocalDescription(offer);
       this.socket?.emit('voice:signal', {
@@ -481,6 +555,7 @@ class VoiceChatManager {
 
   private closePeer(peerId: string) {
     this.pendingCandidates.delete(peerId);
+    this.peerRestartAttempts.delete(peerId);
     const pc = this.peers.get(peerId);
     if (pc) {
       pc.close();
@@ -495,6 +570,7 @@ class VoiceChatManager {
   }
 
   leaveRoom() {
+    this.voiceJoinRevision += 1;
     this.stopMicTest();
     this.stopSpeakingDetector();
     if (this.localStream) {

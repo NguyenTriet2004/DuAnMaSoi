@@ -97,6 +97,7 @@ export default function App() {
       const saved = loadSession();
       if (saved) {
         socket.emit('room:reconnect', saved);
+        voiceChat.rejoinAfterReconnect();
       }
     };
 

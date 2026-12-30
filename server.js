@@ -3164,20 +3164,21 @@ var GameManager = class {
     this.voiceStates = /* @__PURE__ */ new Map();
     this.voiceChannels = /* @__PURE__ */ new Map();
     this.rateLimits = /* @__PURE__ */ new Map();
+    this.voiceSignalRateLimits = /* @__PURE__ */ new Map();
     this.history = [];
     this.io = io;
     this.authStore = authStore;
     this.loadHistory();
   }
-  checkRateLimit(socketId, maxPerSec = 10) {
+  checkRateLimit(socketId, maxPerSec = 10, buckets = this.rateLimits) {
     const now = Date.now();
-    const list = (this.rateLimits.get(socketId) ?? []).filter((ts) => now - ts < 1e3);
+    const list = (buckets.get(socketId) ?? []).filter((ts) => now - ts < 1e3);
     if (list.length >= maxPerSec) {
-      this.rateLimits.set(socketId, list);
+      buckets.set(socketId, list);
       return false;
     }
     list.push(now);
-    this.rateLimits.set(socketId, list);
+    buckets.set(socketId, list);
     return true;
   }
   loadHistory() {
@@ -4333,7 +4334,7 @@ var GameManager = class {
     socket.on(
       "voice:signal",
       (payload) => {
-        if (!this.checkRateLimit(socket.id, 30)) return;
+        if (!this.checkRateLimit(socket.id, 120, this.voiceSignalRateLimits)) return;
         const ctx = this.getSessionPlayer(socket);
         if (!ctx) return;
         const toPlayerId = sanitizeText(payload?.toPlayerId, 64);
@@ -4354,10 +4355,43 @@ var GameManager = class {
     );
     socket.on("disconnect", () => {
       this.rateLimits.delete(socket.id);
+      this.voiceSignalRateLimits.delete(socket.id);
       this.detachAndRemoveIfLobby(socket, false);
     });
   }
 };
+
+// server/voiceIceConfig.ts
+import { createHmac, randomBytes } from "node:crypto";
+var STUN_SERVER = { urls: "stun:stun.l.google.com:19302" };
+var TURN_CREDENTIAL_TTL_SECONDS = 12 * 60 * 60;
+function createVoiceIceConfig(env = process.env, now = Date.now()) {
+  const turnUrls = (env.TURN_URLS ?? "").split(",").map((url) => url.trim()).filter(Boolean);
+  const sharedSecret = env.TURN_SHARED_SECRET?.trim();
+  if (turnUrls.length === 0 && !sharedSecret) {
+    return { iceServers: [STUN_SERVER], turnConfigured: false };
+  }
+  if (turnUrls.length === 0 || !sharedSecret) {
+    throw new Error("TURN_URLS and TURN_SHARED_SECRET must both be configured.");
+  }
+  if (turnUrls.some((url) => !/^turns?:/i.test(url))) {
+    throw new Error("TURN_URLS may only contain turn: or turns: URLs.");
+  }
+  const expiresAt = Math.floor(now / 1e3) + TURN_CREDENTIAL_TTL_SECONDS;
+  const username = `${expiresAt}:${randomBytes(8).toString("hex")}`;
+  const credential = createHmac("sha1", sharedSecret).update(username).digest("base64");
+  return {
+    iceServers: [
+      STUN_SERVER,
+      {
+        urls: turnUrls,
+        username,
+        credential
+      }
+    ],
+    turnConfigured: true
+  };
+}
 
 // server.ts
 var configuredPort = process.env.PORT;
@@ -4449,6 +4483,21 @@ async function bootstrap() {
   };
   app.get("/health", healthCheck);
   app.get("/api/health", healthCheck);
+  app.get("/api/voice/ice-config", (req, res) => {
+    const ip = req.ip || "unknown";
+    if (!allowTtsRequest(`voice-ice:${ip}`, 20)) {
+      res.setHeader("Retry-After", "30");
+      res.status(429).json({ error: "Qu\xE1 nhi\u1EC1u y\xEAu c\u1EA7u c\u1EA5u h\xECnh voice." });
+      return;
+    }
+    try {
+      res.setHeader("Cache-Control", "no-store");
+      res.json(createVoiceIceConfig());
+    } catch (error) {
+      console.error("Voice ICE configuration failed:", error);
+      res.status(503).json({ error: "M\xE1y ch\u1EE7 voice ch\u01B0a \u0111\u01B0\u1EE3c c\u1EA5u h\xECnh \u0111\xFAng." });
+    }
+  });
   app.get("/api/rooms", (_req, res) => {
     res.json({ rooms: gameManager.getPublicRooms() });
   });

@@ -151,6 +151,7 @@ export class GameManager {
   private voiceStates = new Map<string, Map<string, { micOn: boolean; speaking: boolean }>>();
   private voiceChannels = new Map<string, Map<string, VoiceChannel>>();
   private rateLimits = new Map<string, number[]>();
+  private voiceSignalRateLimits = new Map<string, number[]>();
   private history: MatchRecord[] = [];
 
   constructor(io: Server, authStore: AuthStore) {
@@ -159,15 +160,19 @@ export class GameManager {
     this.loadHistory();
   }
 
-  private checkRateLimit(socketId: string, maxPerSec = 10): boolean {
+  private checkRateLimit(
+    socketId: string,
+    maxPerSec = 10,
+    buckets: Map<string, number[]> = this.rateLimits
+  ): boolean {
     const now = Date.now();
-    const list = (this.rateLimits.get(socketId) ?? []).filter((ts) => now - ts < 1000);
+    const list = (buckets.get(socketId) ?? []).filter((ts) => now - ts < 1000);
     if (list.length >= maxPerSec) {
-      this.rateLimits.set(socketId, list);
+      buckets.set(socketId, list);
       return false;
     }
     list.push(now);
-    this.rateLimits.set(socketId, list);
+    buckets.set(socketId, list);
     return true;
   }
 
@@ -1425,7 +1430,7 @@ export class GameManager {
     socket.on(
       'voice:signal',
       (payload: { toPlayerId?: string; signal?: { type?: string; sdp?: string; candidate?: unknown } }) => {
-        if (!this.checkRateLimit(socket.id, 30)) return;
+        if (!this.checkRateLimit(socket.id, 120, this.voiceSignalRateLimits)) return;
         const ctx = this.getSessionPlayer(socket);
         if (!ctx) return;
         const toPlayerId = sanitizeText(payload?.toPlayerId, 64);
@@ -1448,6 +1453,7 @@ export class GameManager {
 
     socket.on('disconnect', () => {
       this.rateLimits.delete(socket.id);
+      this.voiceSignalRateLimits.delete(socket.id);
       this.detachAndRemoveIfLobby(socket, false);
     });
   }
